@@ -1,0 +1,39 @@
+.duck-stage-emote { position: relative; display: grid; place-items: center; isolation: isolate; }
+.duck-stage-emote:not(.stage-compact) { min-width: 220px; min-height: 220px; }
+.duck-stage-button { display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.duck-stage-button:focus-visible { outline: 3px solid var(--accent); outline-offset: -12px; }
+.duck-stage-emote > .duck { position: relative; z-index: 1; }
+.duck-emote-icon { position: absolute; z-index: 2; top: 16%; right: 12%; animation: emote-pop .38s cubic-bezier(.2,.8,.25,1.3) both; }
+.duck-stage-speech { position: absolute; z-index: 4; right: 0; bottom: 1%; max-width: 200px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 13px 13px 4px 13px; background: var(--card); color: var(--text); font-family: var(--display); font-size: 10px; font-weight: 600; box-shadow: 0 4px 0 color-mix(in srgb,var(--border) 70%,transparent),0 8px 18px var(--soft-shadow); }
+.duck-stage-emote[data-emote='pet'] .duck { animation: duck-pet .52s cubic-bezier(.2,.8,.25,1.3); }
+.duck-stage-emote[data-emote='pet']:after { position: absolute; z-index: 0; inset: 18%; border-radius: 50%; background: radial-gradient(circle,color-mix(in srgb,var(--berry) 13%,transparent),transparent 70%); content: ''; animation: cheek-warm .7s ease-out; }
+.duck-stage-emote[data-emote='taskAdded'] .duck { animation: duck-hop .62s cubic-bezier(.22,.75,.22,1.2) 1; }
+.duck-stage-emote[data-emote='focusActive'] .duck { animation: focus-nod 3s ease-in-out infinite; }
+.duck-stage-emote[data-emote='onTime'] .duck { animation: duck-victory .65s cubic-bezier(.22,.75,.22,1.2) 1; }
+.duck-stage-emote[data-emote='onTime']:after, .duck-stage-emote[data-emote='levelUpOrEquip']:after { position: absolute; z-index: 0; inset: 7%; border: 1px solid color-mix(in srgb,var(--gold) 50%,transparent); border-radius: 50%; box-shadow: 0 0 0 9px color-mix(in srgb,var(--gold) 6%,transparent); content: ''; animation: halo-bloom .7s ease-out both; }
+.duck-stage-emote[data-emote='dueSoon'] .duck { animation: duck-curious 2.4s ease-in-out infinite; }
+.duck-stage-emote[data-emote='latePassed'] .duck { animation: duck-sheepish .9s ease-out 1; }
+.duck-stage-emote[data-emote='noSubmission'] .duck { animation: duck-nap 3.2s ease-in-out infinite; }
+.duck-stage-emote[data-emote='trashAction'] .duck { animation: duck-side-eye .7s ease-out 1; }
+.duck-stage-emote[data-emote='levelUpOrEquip'] .duck { animation: duck-equip-pop .55s cubic-bezier(.2,.8,.25,1.3) 1; }
+.duck-zzz { position: absolute; z-index: 3; top: 18%; left: 21%; color: var(--accent); font-family: var(--display); font-size: 20px; font-weight: 700; animation: zzz-drift 2.8s ease-in-out infinite; }
+.stage-compact .duck-stage-speech { right: -14px; bottom: -7px; padding: 4px 7px; font-size: 8px; }
+.companion-duck-stage .duck-stage-speech { right: 12px; bottom: 8%; max-width: 175px; }
+.stage-compact .duck-emote-icon { top: 4%; right: 3%; }
+@keyframes duck-pet { 0% { transform: scale(1); } 38% { transform: scale(1.08,.92); } 68% { transform: scale(.97,1.04); } 100% { transform: scale(1); } }
+@keyframes duck-hop { 0%,100% { transform: translateY(0); } 30% { transform: translateY(-13px) rotate(-3deg); } 62% { transform: translateY(1px) rotate(2deg); } }
+@keyframes duck-victory { 0%,100% { transform: translateY(0); } 36% { transform: translateY(-18px) rotate(-4deg); } 69% { transform: translateY(1px) rotate(3deg); } }
+@keyframes focus-nod { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(2px) rotate(-1deg); } }
+@keyframes duck-curious { 0%,100% { transform: rotate(0); } 50% { transform: rotate(4deg) translateY(-2px); } }
+@keyframes duck-sheepish { 0%,100% { transform: rotate(0); } 35% { transform: rotate(-5deg) translateY(2px); } 70% { transform: rotate(2deg); } }
+@keyframes duck-nap { 0%,100% { transform: translateY(1px) rotate(0); } 50% { transform: translateY(4px) rotate(-1deg); } }
+@keyframes duck-side-eye { 0%,100% { transform: translateX(0); } 45% { transform: translateX(-3px) rotate(-2deg); } }
+@keyframes duck-equip-pop { 0%,100% { transform: scale(1); } 42% { transform: scale(1.06); } 73% { transform: scale(.98); } }
+@keyframes cheek-warm { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: scale(1); } }
+@keyframes halo-bloom { from { opacity: 0; transform: scale(.72); } to { opacity: 1; transform: scale(1); } }
+@keyframes emote-pop { from { opacity: 0; transform: translateY(5px) scale(.7); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes zzz-drift { 0%,100% { opacity: .7; transform: translate(0,4px) scale(.9); } 50% { opacity: 1; transform: translate(5px,-5px) scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .duck-stage-emote *, .duck-stage-emote:before, .duck-stage-emote:after { animation: none !important; transition: none !important; }
+}
+html[data-reduced-motion='true'] .duck-stage-emote *, html[data-reduced-motion='true'] .duck-stage-emote:before, html[data-reduced-motion='true'] .duck-stage-emote:after { animation: none !important; transition: none !important; }

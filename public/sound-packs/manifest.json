@@ -1,0 +1,115 @@
+[
+  {
+    "id": "duck-essentials",
+    "version": 1,
+    "name": "Duck Essentials",
+    "files": [
+      {
+        "id": "quack-tap",
+        "label": "Quack tap",
+        "category": "quacks",
+        "src": "/sound-packs/essentials/quack-tap.wav",
+        "sizeBytes": 14156
+      },
+      {
+        "id": "task-added",
+        "label": "Task added",
+        "category": "ui",
+        "src": "/sound-packs/essentials/task-added.wav",
+        "sizeBytes": 9746
+      },
+      {
+        "id": "on-time",
+        "label": "On-time chime",
+        "category": "alerts",
+        "src": "/sound-packs/essentials/on-time.wav",
+        "sizeBytes": 24298
+      },
+      {
+        "id": "level-up",
+        "label": "Level-up fanfare",
+        "category": "alerts",
+        "src": "/sound-packs/essentials/level-up.wav",
+        "sizeBytes": 39734
+      },
+      {
+        "id": "reminder",
+        "label": "Three-day reminder",
+        "category": "alerts",
+        "src": "/sound-packs/essentials/reminder.wav",
+        "sizeBytes": 17684
+      },
+      {
+        "id": "trash-undo",
+        "label": "Trash / undo",
+        "category": "ui",
+        "src": "/sound-packs/essentials/trash-undo.wav",
+        "sizeBytes": 13274
+      }
+    ]
+  },
+  {
+    "id": "retro-rpg",
+    "version": 1,
+    "name": "Retro RPG Arcade",
+    "files": [
+      {
+        "id": "coin-blip",
+        "label": "8-bit coin blip",
+        "category": "ui",
+        "src": "/sound-packs/retro/coin-blip.wav",
+        "sizeBytes": 9746
+      },
+      {
+        "id": "chunk-tick",
+        "label": "Work-block tick",
+        "category": "ui",
+        "src": "/sound-packs/retro/chunk-tick.wav",
+        "sizeBytes": 5336
+      },
+      {
+        "id": "equip-click",
+        "label": "Outfit equip",
+        "category": "ui",
+        "src": "/sound-packs/retro/equip-click.wav",
+        "sizeBytes": 7982
+      },
+      {
+        "id": "rank-arpeggio",
+        "label": "Rank-up arpeggio",
+        "category": "alerts",
+        "src": "/sound-packs/retro/rank-arpeggio.wav",
+        "sizeBytes": 33118
+      }
+    ]
+  },
+  {
+    "id": "cozy-desk",
+    "version": 1,
+    "name": "Cozy Desk & Rain",
+    "optional": true,
+    "files": [
+      {
+        "id": "key-click",
+        "label": "Soft key click",
+        "category": "ui",
+        "src": "/sound-packs/cozy/key-click.wav",
+        "sizeBytes": 3572
+      },
+      {
+        "id": "page-turn",
+        "label": "Page turn",
+        "category": "ui",
+        "src": "/sound-packs/cozy/page-turn.wav",
+        "sizeBytes": 14156
+      },
+      {
+        "id": "room-tone",
+        "label": "Rainy room tone",
+        "category": "ambient",
+        "src": "/sound-packs/cozy/room-tone.wav",
+        "sizeBytes": 88244
+      }
+    ]
+  }
+]

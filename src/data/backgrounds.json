@@ -1,0 +1,12 @@
+[
+  {"id":"sunlit-study-desk","name":"Sunlit Study Desk","description":"Warm morning light, a tidy desk, and a quiet place to begin.","rarity":"starter","unlock":{"type":"free"},"palette":["#f7dca3","#8fbd9a","#d0aa71"]},
+  {"id":"cozy-rainy-window","name":"Cozy Rainy Window","description":"Soft rain on the glass with a lamp glowing beside your notes.","rarity":"starter","unlock":{"type":"free"},"palette":["#a8c8d7","#687c9a","#f2c56b"]},
+  {"id":"albay-golden-terrace","name":"Albay Golden Terrace","description":"Late afternoon light over a green terrace with Mayon in the distance.","rarity":"rare","unlock":{"type":"coins","amount":45},"palette":["#f4bd65","#56866b","#7c92a8"]},
+  {"id":"late-night-dorm-corner","name":"Late-Night Dorm Corner","description":"A calm desk lamp and midnight-blue study nook.","rarity":"uncommon","unlock":{"type":"coins","amount":55},"palette":["#283552","#6979a0","#f2c974"]},
+  {"id":"bicol-campus-walkway","name":"Bicol Campus Walkway","description":"A leafy campus path with warm sunlight between the trees.","rarity":"uncommon","unlock":{"type":"coins","amount":60},"palette":["#a8c878","#477b5b","#eacb87"]},
+  {"id":"pixel-arcade-lounge","name":"Pixel Arcade Lounge","description":"A playful retro game room lit by soft neon panels.","rarity":"epic","unlock":{"type":"coins","amount":85},"palette":["#6b56b8","#2ca7a1","#f0749d"]},
+  {"id":"brownout-candle-nook","name":"Brownout Candle Nook","description":"A steady candle, warm shadows, and a peaceful place to pause.","rarity":"rare","unlock":{"type":"coins","amount":50},"palette":["#d49c54","#674c39","#f4d18a"]},
+  {"id":"seaside-pier-dusk","name":"Seaside Pier Dusk","description":"A breezy pier under a peach-and-indigo evening sky.","rarity":"rare","unlock":{"type":"coins","amount":75},"palette":["#ed9a76","#577496","#354d68"]},
+  {"id":"floating-library-loft","name":"Floating Library Loft","description":"A dreamy reading loft tucked among books and soft clouds.","rarity":"epic","unlock":{"type":"coins","amount":100},"palette":["#8bb8c4","#d4b68a","#8a79a9"]},
+  {"id":"starry-rooftop-observatory","name":"Starry Rooftop Observatory","description":"A quiet rooftop beneath a clear, star-speckled night sky.","rarity":"legendary","unlock":{"type":"coins","amount":125},"palette":["#283454","#6973a4","#f2ca78"]}
+]
