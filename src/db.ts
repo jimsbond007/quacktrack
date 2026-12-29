@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import type { ActivityNotification, AuditLog, EconomyTransaction, Task, WorkChunk } from './types'
+import type { ActivityNotification, AuditLog, EconomyTransaction, StreakPetId, Task, WorkChunk } from './types'
 
 export interface Profile {
   id: string
@@ -13,6 +13,7 @@ export interface Profile {
   createdAt: number
   updatedAt: number
   timezone: string
+  studentId?: string
 }
 
 export interface DuckState {
@@ -31,6 +32,8 @@ export interface Settings {
   sound: boolean
   batterySaver: boolean
   reducedMotion: boolean
+  dailyStudyMinutes?: number
+  streakPetId?: StreakPetId
   webNotifications?: boolean
   inAppReminders?: boolean
   muted?: boolean
@@ -38,6 +41,65 @@ export interface Settings {
   activeSoundPackId?: string
   activeBackgroundId?: string
   weeklyWrappedAutoShownWeek?: string
+  typographyScale?: 'compact' | 'cozy' | 'large'
+  highContrast?: boolean
+  backgroundMusic?: boolean
+}
+
+export interface SubjectRecord {
+  id: string
+  name: string
+  courseCode?: string
+  createdAt: number
+  updatedAt: number
+}
+
+export interface LMSActivityRecord {
+  id: string
+  source: string
+  title: string
+  subject: string
+  courseCode?: string
+  deadline: number
+  url?: string
+  syncedAt: number
+  completedAt?: number
+}
+
+export interface ObjectiveRecord {
+  id: string
+  progress: number
+  claimedAt?: number
+  periodKey: string
+  updatedAt: number
+}
+
+export interface GameStatRecord {
+  id: string
+  gameId: string
+  category: 'mind' | 'card'
+  playedAt: number
+  score: number
+  correctAnswers: number
+  totalQuestions: number
+  durationMs: number
+  offline: boolean
+}
+
+export interface WrappedSnapshotRecord {
+  id: string
+  weekKey: string
+  createdAt: number
+  stats: Record<string, unknown>
+}
+
+export interface NotificationLogRecord {
+  id: string
+  taskId: string
+  type: 'three_day' | 'one_day' | 'day_of'
+  scheduledAt: number
+  status: 'pending' | 'delivered' | 'blocked' | 'dismissed'
+  deliveredAt?: number
 }
 
 export interface OutfitRecord {
@@ -94,6 +156,12 @@ class BibeDatabase extends Dexie {
   achievements!: Table<AchievementRecord, string>
   titles!: Table<TitleRecord, string>
   soundPacks!: Table<SoundPackRecord, string>
+  subjects!: Table<SubjectRecord, string>
+  lmsActivities!: Table<LMSActivityRecord, string>
+  objectives!: Table<ObjectiveRecord, string>
+  gamesStats!: Table<GameStatRecord, string>
+  wrappedSnapshots!: Table<WrappedSnapshotRecord, string>
+  notificationLogs!: Table<NotificationLogRecord, string>
 
   constructor() {
     super('BIBE_DATABASE')
@@ -144,6 +212,28 @@ class BibeDatabase extends Dexie {
       workChunks: 'id, taskId, startedAt, endedAt',
       auditLogs: 'id, recordId, action, timestamp',
       transactions: 'id, type, createdAt, sourceId',
+    })
+    this.version(5).stores({
+      tasks: 'id, status, deadline, deletedAt, updatedAt, subject, lmsActivityId',
+      profile: 'id',
+      duckState: 'id',
+      settings: 'id',
+      outfits: 'id, unlockSource, unlockedAt',
+      backgrounds: 'id, unlockSource, unlockedAt',
+      equipped: 'slot, outfitId',
+      achievements: 'id, unlockedAt, claimed',
+      titles: 'id, unlockedAt, equipped',
+      soundPacks: 'id, installed, active',
+      notifications: 'id, taskId, triggerAt, readAt, dismissedAt',
+      workChunks: 'id, taskId, startedAt, endedAt',
+      auditLogs: 'id, recordId, action, timestamp',
+      transactions: 'id, type, createdAt, sourceId',
+      subjects: 'id, name, courseCode, createdAt',
+      lmsActivities: 'id, source, deadline, subject, syncedAt',
+      objectives: 'id, periodKey, claimedAt',
+      gamesStats: 'id, gameId, category, playedAt, score',
+      wrappedSnapshots: 'id, weekKey, createdAt',
+      notificationLogs: 'id, taskId, scheduledAt, status',
     })
   }
 }

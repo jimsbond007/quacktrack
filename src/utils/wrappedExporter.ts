@@ -543,12 +543,13 @@ export async function renderWrappedPagePng(slideIndex: number, payload: WrappedE
         context.textAlign = 'center'
         text(context, `${index + 1}`, x + 88, y + 88, 42, accent, 700, 'Fredoka')
         context.textAlign = 'left'
-        text(context, subject.subject, x + 165, y + 66, 34, ink, 700, 'Fredoka', rowWidth - 230)
-        text(context, `${formatFocusTime(subject.minutes)}  ·  ${subject.workBlocks} ${subject.workBlocks === 1 ? 'focus block' : 'focus blocks'}`, x + 165, y + 108, 22, muted, 600)
-        roundedRect(context, x + 165, y + 140, rowWidth - 208, 22, 11)
+        text(context, subject.courseCode ? `${subject.courseCode} · ${subject.subject}` : subject.subject, x + 165, y + 62, 34, ink, 700, 'Fredoka', rowWidth - 230)
+        text(context, `${formatFocusTime(subject.minutes)}  ·  ${subject.workBlocks} ${subject.workBlocks === 1 ? 'focus block' : 'focus blocks'}`, x + 165, y + 102, 20, muted, 600)
+        text(context, `${subject.tasksCompleted} done  ·  ${subject.tasksListed} listed`, x + 165, y + 130, 18, muted, 600)
+        roundedRect(context, x + 165, y + 150, rowWidth - 208, 18, 9)
         context.fillStyle = light ? '#1e222b18' : '#ffffff18'
         context.fill()
-        roundedRect(context, x + 165, y + 140, (rowWidth - 208) * Math.max(.04, subject.minutes / maxMinutes), 22, 11)
+        roundedRect(context, x + 165, y + 150, (rowWidth - 208) * Math.max(.04, subject.minutes / maxMinutes), 18, 9)
         context.fillStyle = accent
         context.fill()
       })

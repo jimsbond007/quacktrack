@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import outfitData from './outfits.json'
+import { wardrobeCatalog } from '../../data/wardrobe'
 
 export const outfitSchema = z.object({
   id: z.string().min(1),
@@ -25,7 +26,7 @@ export const outfitSchema = z.object({
   imagePath: z.string().startsWith('/'),
   color: z.string(),
   accent: z.string(),
-  shape: z.enum(['cap', 'visor', 'hood', 'helmet', 'robe', 'shirt', 'poncho', 'lanyard', 'pen', 'camera', 'vest', 'wizard', 'ranger', 'candle', 'apron', 'robot', 'pajamas', 'laurel', 'crown', 'cloak', 'samurai']),
+  shape: z.enum(['cap', 'visor', 'hood', 'helmet', 'robe', 'shirt', 'poncho', 'lanyard', 'pen', 'camera', 'vest', 'wizard', 'ranger', 'candle', 'apron', 'robot', 'pajamas', 'laurel', 'crown', 'cloak', 'samurai', 'blocky']),
   artDetails: z.string(),
 })
 
@@ -33,5 +34,13 @@ export type Outfit = z.infer<typeof outfitSchema>
 export type OutfitSlot = Outfit['slot']
 export type UnlockRule = Outfit['unlock']
 
-export const outfitCatalog = z.array(outfitSchema).parse(outfitData)
+const wardrobeOutfits = wardrobeCatalog.map(item => ({
+  ...item,
+  unlockCondition: item.unlock,
+  imagePath: `/assets/outfits/${item.id}.webp`,
+  shape: 'blocky' as const,
+  artDetails: item.description,
+}))
+
+export const outfitCatalog = z.array(outfitSchema).parse([...outfitData, ...wardrobeOutfits])
 export const starterOutfitIds = outfitCatalog.filter(item => item.unlock.type === 'free').map(item => item.id)

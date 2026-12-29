@@ -285,12 +285,12 @@ export default function WeeklyWrappedModal({ reducedMotion, onClose, onSoundErro
               ? <ol className="wrapped-subject-list">{data.stats.topSubjects.map((subject, index) => <li key={subject.subject}>
                 <span className="wrapped-subject-rank">{String(index + 1).padStart(2, '0')}</span>
                 <div className="wrapped-subject-detail">
-                  <div><b>{subject.subject}</b><span>{formatFocusTime(subject.minutes)} · {subject.workBlocks} {subject.workBlocks === 1 ? 'block' : 'blocks'}</span></div>
+                  <div><b>{subject.courseCode ? `${subject.courseCode} · ${subject.subject}` : subject.subject}</b><span>{formatFocusTime(subject.minutes)} · {subject.workBlocks} {subject.workBlocks === 1 ? 'block' : 'blocks'} · {subject.tasksCompleted} done / {subject.tasksListed} listed</span></div>
                   <i><span style={{ width: `${Math.max(4, subject.minutes / maxSubjectMinutes * 100)}%` }}/></i>
                 </div>
                 <span className="wrapped-subject-time">{formatFocusTime(subject.minutes)}</span>
               </li>)}</ol>
-              : <div className="wrapped-subject-empty"><Icon3D name="focus" size={48}/><p>Start a focus block linked to a subject, and your top subjects will appear here next week.</p></div>}
+              : <div className="wrapped-subject-empty"><Icon3D name="focus" size={48}/><p>No subject-linked tasks or focus blocks were recorded this week.</p></div>}
           </div>}
         </section>
       </main>

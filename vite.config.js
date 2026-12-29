@@ -6,7 +6,6 @@ export default defineConfig({
         react(),
         VitePWA({
             registerType: 'autoUpdate',
-            includeAssets: ['offline.html', 'assets/icons/3d/manifest.json', 'sound-packs/**/*'],
             manifest: {
                 name: 'QuackTrack — Study Sidekick',
                 short_name: 'QuackTrack',

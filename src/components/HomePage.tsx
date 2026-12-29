@@ -7,6 +7,8 @@ import type { DuckState, Profile } from '../db'
 import type { ActivityNotification, Task, WorkChunk } from '../types'
 import { manilaDateKey } from '../services/date'
 import { backgroundCatalog } from '../data/backgrounds'
+import StreakFlameBadge from './StreakFlameBadge'
+import type { StreakPetId } from '../types'
 
 export function visibleStatus(task: Task, now = Date.now()): Task['status'] {
   if (task.completedAt) return task.status
@@ -17,7 +19,7 @@ function shortDate(timestamp: number): string {
   return new Intl.DateTimeFormat('en-PH', { weekday: 'short', month: 'short', day: 'numeric' }).format(timestamp)
 }
 
-export default function HomePage({ tasks, profile, duckState, equippedIds, activeBackgroundId, notifications, workChunks, reactionMood, onAddTask, onOpenPlanner, onOpenTask, onOpenWrapped, reducedMotion, onPet }: {
+export default function HomePage({ tasks, profile, duckState, equippedIds, activeBackgroundId, notifications, workChunks, reactionMood, onAddTask, onOpenPlanner, onOpenTask, onOpenWrapped, onOpenArcade, reducedMotion, streakPetId, onPet }: {
   tasks: Task[]
   profile: Profile
   duckState: DuckState
@@ -30,7 +32,9 @@ export default function HomePage({ tasks, profile, duckState, equippedIds, activ
   onOpenPlanner: () => void
   onOpenTask: (taskId: string) => void
   onOpenWrapped: () => void
+  onOpenArcade: () => void
   reducedMotion: boolean
+  streakPetId: StreakPetId
   onPet: () => void
 }) {
   const now = Date.now()
@@ -51,8 +55,8 @@ export default function HomePage({ tasks, profile, duckState, equippedIds, activ
       <span className="suggestion-index">0{index+1}</span><small>{task.subject || 'SCHOOLWORK'}</small><h3>{task.title}</h3><div className="suggestion-meta"><span><CalendarDays size={14}/>{shortDate(task.deadline)}</span><span><Clock3 size={14}/>{task.estimatedMinutes} min</span></div><button onClick={() => onOpenTask(task.id)}>View activity <ArrowRight size={14}/></button>
     </article>)}</section> : <section className="empty-plan"><div className="empty-plan-icon"><Sparkles size={22}/></div><div><h3>Your day is open</h3><p>Add an activity whenever you’re ready. No streaks or points to catch up on.</p></div><button className="primary" onClick={onAddTask}><CirclePlus size={16}/> Add an activity</button></section>}
     {suggestions.length > 0 && <button className="quick-capture" onClick={onAddTask}><CirclePlus size={16}/> Quickly add another activity</button>}
-    <button className="weekly-wrapped-trigger" onClick={onOpenWrapped}><Sparkles size={16}/><span><b>Your week, gently wrapped</b><small>Celebrate progress at your own pace.</small></span><ArrowRight size={15}/></button>
-    <section className="home-lower-grid"><article className="home-progress-card"><div className="home-section-heading"><div><small>YOUR COMPANION</small><h2>Little by little</h2></div><span className="streak-chip"><Icon3D name="flame" size={16}/>{duckState.streak} day streak</span></div><div className="home-progress-row"><div className="level-medallion">{duckState.level}</div><div className="progress-copy"><b>Level {duckState.level} · {profile.activeTitle || 'Hatchling'}</b><span>{duckState.xp} XP earned · {duckState.coins} coins tucked away</span><div className="mini-progress"><i style={{width:`${Math.min(100, duckState.xp % 100)}%`}}/></div></div></div><p className="gentle-footnote">Progress only comes from meaningful tasks and focus blocks. No pressure—your companion is happy you’re here.</p></article>
+    <div className="home-feature-actions"><button className="weekly-wrapped-trigger" onClick={onOpenWrapped}><Sparkles size={20}/><span><b>Your week, gently wrapped</b><small>Celebrate progress at your own pace.</small></span><ArrowRight size={15}/></button><button className="arcade-entry" onClick={onOpenArcade}><Icon3D name="sparkle" size={30}/><span><b>Study Arcade</b><small>Take a short offline break</small></span><ArrowRight size={15}/></button></div>
+    <section className="home-lower-grid">    <article className="home-progress-card"><div className="home-section-heading"><div><small>YOUR COMPANION</small><h2>Little by little</h2></div><StreakFlameBadge streak={duckState.streak} petId={streakPetId} reducedMotion={reducedMotion} compact/></div><div className="home-progress-row"><div className="level-medallion">{duckState.level}</div><div className="progress-copy"><b>Level {duckState.level} · {profile.activeTitle || 'Hatchling'}</b><span>{duckState.xp} XP earned · {duckState.coins} coins tucked away</span><div className="mini-progress"><i style={{width:`${Math.min(100, duckState.xp % 100)}%`}}/></div></div></div><p className="gentle-footnote">Progress only comes from meaningful tasks and focus blocks. No pressure—your companion is happy you’re here.</p></article>
       <article className="home-reminders-card"><div className="home-section-heading"><div><small>REMINDERS</small><h2>Your next deadlines</h2></div><BellRing size={17}/></div>{notifications.slice(0,2).map(item => <button className="home-reminder" key={item.id} onClick={() => onOpenTask(item.taskId)}><span><b>{item.title}</b><small>{item.message}</small></span><ArrowRight size={15}/></button>)}{!notifications.length && active.slice(0,2).map(task => <button className="home-reminder" key={task.id} onClick={() => onOpenTask(task.id)}><span><b>{task.title}</b><small>Due {shortDate(task.deadline)}</small></span><ArrowRight size={15}/></button>)}{!active.length && !notifications.length && <p className="empty-note">No deadlines yet. Enjoy the breathing room.</p>}</article>
     </section>
   </div>

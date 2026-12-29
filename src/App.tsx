@@ -1,21 +1,25 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ChevronDown, Coins, Flame, House, ListTodo, Settings as SettingsIcon, ShoppingBag, Sparkles, UserRound, Wifi, WifiOff, X } from 'lucide-react'
+import { ChevronDown, Coins, House, ListTodo, Settings as SettingsIcon, ShoppingBag, Sparkles, UserRound, Wifi, WifiOff, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import Icon3D from './components/Icon3D'
+import StreakPet from './components/StreakPet'
+import { defaultStreakPetId } from './data/streakPets'
 import type { Icon3DName } from './data/icon3d'
 import Duck, { type DuckMood } from './Duck'
-import { db, type DuckState, type Profile, type Settings } from './db'
+import { db, type DuckState, type ObjectiveRecord, type Profile, type Settings, type SubjectRecord } from './db'
 import { titleCatalog } from './data/titles'
-import type { ActivityNotification, AuditLog, Task, WorkChunk } from './types'
+import type { ActivityNotification, AuditLog, StreakPetId, Task, WorkChunk } from './types'
 import { starterOutfitIds, type Outfit } from './features/duck/outfits'
 import { backgroundCatalog, starterBackgroundIds, type BackgroundDefinition } from './data/backgrounds'
-import StorePage from './features/duck/StorePage'
+import StorePage from './components/WardrobeShop'
 import { checkDueNotifications } from './services/notifications'
 import { downloadCalendarFile } from './services/calendar'
 import { exportBackup, importBackup } from './services/backup'
 import { manilaDateKey } from './services/date'
 import { completeTaskWithReward, finishWorkBlock } from './services/rewards'
-import { evaluateProgress, recordGameAction } from './services/achievementEngine'
+import { normalizeTaskRecord } from './services/migration'
+import { claimAchievementReward, evaluateProgress, recordGameAction } from './services/achievementEngine'
+import { claimObjectiveReward, syncObjectives } from './services/objectiveEngine'
 import { playSoundAction } from './sound/SoundPackManager'
 import type { SoundAction } from './audio/sfxMap'
 import LoadingScreen from './components/LoadingScreen'
@@ -29,6 +33,12 @@ import PreferencesModal from './components/PreferencesModal'
 import WeeklyWrappedModal from './components/WeeklyWrappedModal'
 import TaskEditorModal, { type TaskDraft } from './components/TaskEditorModal'
 import { currentWrappedWeekKey, weeklyWrappedAutoWindow } from './utils/weeklyWrappedEngine'
+import { syncMoodleUpcoming } from './services/moodleImporter'
+import { achievementCatalog } from './data/achievements'
+import AchievementClaimModal from './components/AchievementClaimModal'
+import ArcadeModal from './components/ArcadeModal'
+import { saveStudyGameRound } from './services/arcadeRewards'
+import { setBackgroundMusic } from './audio/gameAudio'
 
 type Page = 'Home' | 'Planner' | 'Companion' | 'Store'
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }> }
@@ -40,13 +50,14 @@ const navigation: { label: Page; icon: Icon3DName }[] = [
 ]
 const emptyDuck: DuckState = { id: 'main', level: 1, xp: 0, coins: 0, streak: 0, equippedItems: [] }
 const initialVolumes = { ui: .65, quacks: .8, alerts: .7, ambient: .3 }
-const initialSettings: Settings = { id: 'main', theme: 'dark', sound: true, batterySaver: false, reducedMotion: false, inAppReminders: true, volumes: initialVolumes, activeBackgroundId: 'sunlit-study-desk' }
+const initialSettings: Settings = { id: 'main', theme: 'dark', sound: true, batterySaver: false, reducedMotion: false, inAppReminders: true, dailyStudyMinutes: 120, streakPetId: defaultStreakPetId, typographyScale: 'cozy', volumes: initialVolumes, activeBackgroundId: 'sunlit-study-desk' }
 function defaultProfile(now: number): Profile {
   return { id: 'main', nickname: '', course: '', yearLevel: '', bio: '', avatarBorder: 'gold', activeTitle: 'Hatchling', hasOnboarded: false, createdAt: now, updatedAt: now, timezone: 'Asia/Manila' }
 }
 
 function initialEquippedItems() {
   return [
+    { slot: 'head' as const, outfitId: 'wardrobe-sunrise-cap' },
     { slot: 'body' as const, outfitId: 'barely-hatched' },
     { slot: 'prop' as const, outfitId: 'campus-id' },
   ]
@@ -57,6 +68,9 @@ export default function App() {
   const [booting, setBooting] = useState(true)
   const [bootError, setBootError] = useState('')
   const [tasks, setTasks] = useState<Task[]>([])
+  const [subjects, setSubjects] = useState<SubjectRecord[]>([])
+  const [objectiveRows, setObjectiveRows] = useState<ObjectiveRecord[]>([])
+  const [unclaimedAchievementId, setUnclaimedAchievementId] = useState<string>()
   const [profile, setProfile] = useState<Profile>(defaultProfile(Date.now()))
   const [duckState, setDuckState] = useState<DuckState>(emptyDuck)
   const [settings, setSettings] = useState<Settings>(initialSettings)
@@ -74,6 +88,7 @@ export default function App() {
   const [profileEditorOpen, setProfileEditorOpen] = useState(false)
   const [preferencesOpen, setPreferencesOpen] = useState(false)
   const [weeklyWrappedOpen, setWeeklyWrappedOpen] = useState(false)
+  const [arcadeOpen, setArcadeOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
   const [toast, setToast] = useState('')
@@ -96,12 +111,15 @@ export default function App() {
   }, [])
 
   const reloadData = useCallback(async () => {
-    const [savedTasks, savedProfile, savedDuck, savedSettings, outfits, backgrounds, equipped, achievements, unlockedTitles, savedNotifications, chunks, audit] = await Promise.all([
-      db.tasks.toArray(), db.profile.get('main'), db.duckState.get('main'), db.settings.get('main'),
+    const updatedObjectives = await syncObjectives()
+    const [savedTasks, savedSubjects, savedProfile, savedDuck, savedSettings, outfits, backgrounds, equipped, achievements, unlockedTitles, savedNotifications, chunks, audit] = await Promise.all([
+      db.tasks.toArray(), db.subjects.toArray(), db.profile.get('main'), db.duckState.get('main'), db.settings.get('main'),
       db.outfits.toArray(), db.backgrounds.toArray(), db.equipped.toArray(), db.achievements.toArray(), db.titles.toArray(),
       db.notifications.toArray(), db.workChunks.toArray(), db.auditLogs.toArray(),
     ])
     setTasks(savedTasks)
+    setSubjects(savedSubjects.sort((a,b) => a.name.localeCompare(b.name)))
+    setObjectiveRows(updatedObjectives)
     if (savedProfile) setProfile(savedProfile)
     if (savedDuck) setDuckState(savedDuck)
     if (savedSettings) setSettings(savedSettings)
@@ -109,8 +127,13 @@ export default function App() {
     setOwnedBackgroundIds(backgrounds.map(item => item.id))
     setEquippedIds(equipped.sort((a,b) => (a.equippedAt ?? 0) - (b.equippedAt ?? 0)).map(item => item.outfitId))
     setAchievementIds(achievements.filter(item => item.unlockedAt).map(item => item.id))
+    setUnclaimedAchievementId(achievements.filter(item => item.unlockedAt && !item.claimed).sort((a,b) => (a.unlockedAt ?? 0) - (b.unlockedAt ?? 0))[0]?.id)
     setTitles(unlockedTitles.map(item => item.id))
-    setNotifications(savedNotifications.filter(item => !item.dismissedAt).sort((a,b) => b.triggerAt-a.triggerAt))
+    const activeTasksById = new Map(savedTasks.filter(task => !task.deletedAt && !task.completedAt).map(task => [task.id, task]))
+    setNotifications(savedNotifications.filter(item => {
+      const task = activeTasksById.get(item.taskId)
+      return !item.dismissedAt && !!task && item.id.startsWith(`${task.id}:${task.deadline}:`)
+    }).sort((a,b) => b.triggerAt-a.triggerAt))
     setWorkChunks(chunks.sort((a,b) => b.startedAt-a.startedAt))
     setQualifyingDates([...new Set(audit.filter((item: AuditLog) => item.action === 'rewarded').map(item => manilaDateKey(item.timestamp)))])
   }, [])
@@ -132,40 +155,16 @@ export default function App() {
       const now = Date.now()
         const existingProfile = await db.profile.get('main')
         const savedDuck = await db.duckState.get('main')
-        const allTasks = await db.tasks.toArray()
-        const knownDemo = [
-          ['1', 'Read Chapter 5'],
-          ['2', 'Statistics problem set'],
-          ['3', 'Submit literature reflection'],
-        ]
-        const demoIds = allTasks.filter(task => knownDemo.some(([id, title]) => task.id === id && task.title === title)).map(task => task.id)
-        const legacySeedProgress = Boolean(existingProfile?.nickname === 'Alex' && existingProfile.hasOnboarded === undefined &&
-          savedDuck?.level === 3 && savedDuck.xp === 360 && savedDuck.coins === 120 && savedDuck.streak === 7)
-        if (demoIds.length) {
-          await db.tasks.bulkDelete(demoIds)
-          const oldNotifications = await db.notifications.where('taskId').anyOf(demoIds).primaryKeys()
-          await db.notifications.bulkDelete(oldNotifications)
-          const demoTransactions = await db.transactions.where('sourceId').anyOf(demoIds).primaryKeys()
-          await db.transactions.bulkDelete(demoTransactions)
-          const demoAudit = await db.auditLogs.where('recordId').anyOf(demoIds).primaryKeys()
-          await db.auditLogs.bulkDelete(demoAudit)
-        }
-        if (legacySeedProgress) {
-          await db.achievements.clear()
-          await db.titles.clear()
-          await db.outfits.clear()
-          await db.equipped.clear()
-        }
         const normalizedProfile: Profile = {
           ...defaultProfile(now),
           ...existingProfile,
-          nickname: legacySeedProgress ? '' : existingProfile?.nickname ?? '',
-          hasOnboarded: legacySeedProgress ? false : existingProfile?.hasOnboarded ?? false,
-          activeTitle: legacySeedProgress || existingProfile?.activeTitle === 'Little Hatchling' ? 'Hatchling' : existingProfile?.activeTitle ?? 'Hatchling',
+          nickname: existingProfile?.nickname ?? '',
+          hasOnboarded: existingProfile?.hasOnboarded ?? false,
+          activeTitle: existingProfile?.activeTitle ?? 'Hatchling',
           updatedAt: now,
         }
         await db.profile.put(normalizedProfile)
-        const normalizedDuck: DuckState = legacySeedProgress || !savedDuck
+        const normalizedDuck: DuckState = !savedDuck
           ? { ...emptyDuck, equippedItems: starterOutfitIds.slice(0, 1) }
           : { ...emptyDuck, ...savedDuck, level: Math.max(1, savedDuck.level || 1), equippedItems: savedDuck.equippedItems ?? [] }
         await db.duckState.put(normalizedDuck)
@@ -192,11 +191,23 @@ export default function App() {
           if (!current || !await db.outfits.get(current.outfitId)) await db.equipped.put(item)
         }
         if (!await db.titles.get('hatchling')) await db.titles.put({ id: 'hatchling', unlockedAt: now, equipped: true })
-        if (await db.titles.get('little-hatchling')) await db.titles.delete('little-hatchling')
         for (const task of await db.tasks.toArray()) {
-          const migrated = { ...task, calendarSequence: task.calendarSequence ?? 0, calendarUid: task.calendarUid ?? `task-${task.id}@quacktrack.local`, subtasks: task.subtasks ?? [] }
-          if (migrated !== task) await db.tasks.put(migrated)
+          const migrated = normalizeTaskRecord(task)
+          if (migrated.calendarSequence !== task.calendarSequence || migrated.calendarUid !== task.calendarUid || migrated.subtasks !== task.subtasks) {
+            await db.tasks.put(migrated)
+          }
         }
+        const savedSubjects = await db.subjects.toArray()
+        const subjectNames = new Set(savedSubjects.map(subject => subject.name.trim().toLocaleLowerCase()))
+        for (const task of await db.tasks.toArray()) {
+          const name = task.subject.trim()
+          const key = name.toLocaleLowerCase()
+          if (name && !subjectNames.has(key)) {
+            await db.subjects.add({ id: crypto.randomUUID(), name, createdAt: task.createdAt, updatedAt: now })
+            subjectNames.add(key)
+          }
+        }
+        if (navigator.storage?.persist) await navigator.storage.persist()
       if (!navigator.onLine) await recordGameAction('offline_action', `startup-${manilaDateKey(now)}`, 'Opened the app without a network connection.', true)
       await evaluateProgress()
       await reloadData()
@@ -211,7 +222,14 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme
     document.documentElement.dataset.reducedMotion = String(settings.reducedMotion || settings.batterySaver)
-  }, [settings.theme, settings.reducedMotion, settings.batterySaver])
+    document.documentElement.dataset.textScale = settings.typographyScale ?? 'cozy'
+    document.documentElement.dataset.highContrast = String(!!settings.highContrast)
+  }, [settings.theme, settings.reducedMotion, settings.batterySaver, settings.typographyScale, settings.highContrast])
+
+  useEffect(() => {
+    setBackgroundMusic(arcadeOpen && !!settings.backgroundMusic && settings.sound, !!settings.muted || !!settings.batterySaver)
+    return () => { setBackgroundMusic(false) }
+  }, [arcadeOpen, settings.backgroundMusic, settings.sound, settings.muted, settings.batterySaver])
 
   useEffect(() => {
     if (booting || !profile.hasOnboarded || !weeklyWrappedAutoWindow()) return
@@ -278,6 +296,11 @@ export default function App() {
 
   const saveTask = async (draft: TaskDraft) => {
     const now = Date.now()
+    const subjectName = draft.subject.trim()
+    if (subjectName) {
+      const savedSubject = await db.subjects.filter(subject => subject.name.toLocaleLowerCase() === subjectName.toLocaleLowerCase()).first()
+      if (!savedSubject) await db.subjects.add({ id: crypto.randomUUID(), name: subjectName, createdAt: now, updatedAt: now })
+    }
     if (taskEditor) {
       const updated: Task = { ...taskEditor, ...draft, updatedAt: now, calendarSequence: taskEditor.calendarSequence + 1, calendarUid: taskEditor.calendarUid ?? `task-${taskEditor.id}@quacktrack.local` }
       await db.tasks.put(updated)
@@ -302,7 +325,10 @@ export default function App() {
   const completeTask = async (task: Task) => {
     if (task.completedAt || task.deletedAt) return
     const result = await completeTaskWithReward(task.id)
-    if (!navigator.onLine) await recordGameAction('offline_action', crypto.randomUUID(), 'Completed an activity while offline.')
+    if (!navigator.onLine) {
+      await recordGameAction('offline_action', crypto.randomUUID(), 'Completed an activity while offline.')
+      await db.auditLogs.add({ id: crypto.randomUUID(), recordId: result.task.id, action: 'offline_task_completed', timestamp: Date.now(), details: 'Completed an activity while offline.' })
+    }
     const newAchievements = await evaluateProgress()
     if (result.task.status === 'on_time') triggerSound('taskOnTime')
     else triggerSound('latePassed')
@@ -384,6 +410,11 @@ export default function App() {
     setSettings(next)
     if (updates.theme && updates.theme !== settings.theme) await recordGameAction('theme_used', updates.theme, updates.theme)
     if (updates.batterySaver !== undefined && updates.batterySaver !== settings.batterySaver && updates.batterySaver) await recordGameAction('brownout', manilaDateKey(Date.now()), 'Brownout mode enabled.')
+  }
+
+  const saveStudyBudget = async (minutes: number) => {
+    if (!Number.isSafeInteger(minutes) || minutes < 15 || minutes > 1440) throw new Error('Choose a daily study budget between 15 minutes and 24 hours.')
+    await saveSettings({ dailyStudyMinutes: minutes })
   }
 
   const askNotificationPermission = async () => {
@@ -470,6 +501,51 @@ export default function App() {
     setToast('QuackTrack backup restored.')
   }
 
+  const addSubject = async (name: string, courseCode?: string) => {
+    const cleanName = name.trim()
+    if (!cleanName) throw new Error('Enter a subject name.')
+    const existing = await db.subjects.filter(subject => subject.name.toLocaleLowerCase() === cleanName.toLocaleLowerCase()).first()
+    if (existing) {
+      if (courseCode?.trim()) await db.subjects.update(existing.id, { courseCode: courseCode.trim(), updatedAt: Date.now() })
+    } else {
+      const now = Date.now()
+      await db.subjects.add({ id: crypto.randomUUID(), name: cleanName, courseCode: courseCode?.trim() || undefined, createdAt: now, updatedAt: now })
+    }
+    await reloadData()
+    await evaluateProgress()
+  }
+
+  const syncMoodle = async (site: string, token: string) => {
+    const count = await syncMoodleUpcoming(site, token)
+    await reloadData()
+    await evaluateProgress()
+    return count
+  }
+
+  const claimAchievement = async (id: string) => {
+    const reward = await claimAchievementReward(id)
+    if (reward.alreadyClaimed) throw new Error('This achievement reward has already been claimed.')
+    setUnclaimedAchievementId(undefined)
+    triggerSound('achievement')
+    await evaluateProgress()
+    await reloadData()
+    setToast(`Achievement claimed · +${reward.xp} XP · +${reward.coins} coins`)
+  }
+
+  const claimObjective = async (id: string) => {
+    const reward = await claimObjectiveReward(id)
+    triggerSound('coinAdded')
+    await reloadData()
+    setToast(`Objective claimed · +${reward.xp} XP · +${reward.coins} coins`)
+  }
+
+  const finishArcadeRound = async (input: { roundId: string; gameId: string; category: 'mind' | 'card'; correctAnswers: number; totalQuestions: number; durationMs: number }) => {
+    const reward = await saveStudyGameRound(input)
+    if (reward.coins || reward.xp) triggerSound('coinAdded')
+    await reloadData()
+    return reward
+  }
+
   const petDuck = () => {
     triggerSound('duckPet')
     void recordGameAction('pet', crypto.randomUUID()).then(async ids => {
@@ -494,6 +570,10 @@ export default function App() {
 
   const unreadCount = useMemo(() => notifications.filter(item => !item.readAt).length, [notifications])
   const openTaskFromNotification = (id: string) => { void openNotificationTask(id) }
+  const openFruitPets = () => {
+    setPage('Companion')
+    window.setTimeout(() => document.querySelector('.streak-pet-choice-panel')?.scrollIntoView({ behavior: settings.reducedMotion || settings.batterySaver ? 'auto' : 'smooth', block: 'center' }), 80)
+  }
   const markRead = (item: ActivityNotification) => {
     const readAt = Date.now()
     void db.notifications.update(item.id, { readAt }).then(() => setNotifications(previous => previous.map(current => current.id === item.id ? { ...current, readAt } : current))).catch(reason => setToast(reason instanceof Error ? reason.message : 'Could not mark reminder as read.'))
@@ -508,12 +588,12 @@ export default function App() {
   if (!profile.hasOnboarded) return <WelcomePage onStart={() => void startApp().catch(reason => setBootError(reason instanceof Error ? reason.message : 'Could not finish setting up QuackTrack.'))} canInstall={!!installPrompt} onInstall={() => void installApp().catch(reason => setBootError(reason instanceof Error ? reason.message : 'Could not open the install prompt.'))}/>
 
   const pageContent = page === 'Home'
-    ? <HomePage tasks={tasks} profile={profile} duckState={duckState} equippedIds={equippedIds} activeBackgroundId={settings.activeBackgroundId ?? 'sunlit-study-desk'} notifications={notifications} workChunks={workChunks} reactionMood={duckReaction} onAddTask={openNewTask} onOpenPlanner={() => setPage('Planner')} onOpenTask={openTaskFromNotification} onOpenWrapped={openWeeklyWrapped} reducedMotion={settings.reducedMotion || settings.batterySaver} onPet={petDuck}/>
+    ? <HomePage tasks={tasks} profile={profile} duckState={duckState} equippedIds={equippedIds} activeBackgroundId={settings.activeBackgroundId ?? 'sunlit-study-desk'} notifications={notifications} workChunks={workChunks} reactionMood={duckReaction} onAddTask={openNewTask} onOpenPlanner={() => setPage('Planner')} onOpenTask={openTaskFromNotification} onOpenWrapped={openWeeklyWrapped} onOpenArcade={() => setArcadeOpen(true)} reducedMotion={settings.reducedMotion || settings.batterySaver} streakPetId={settings.streakPetId ?? defaultStreakPetId} onPet={petDuck}/>
     : page === 'Planner'
-      ? <PlannerPage tasks={tasks} onAdd={openNewTask} onComplete={task => { void completeTask(task).catch(reason => setToast(reason instanceof Error ? reason.message : 'Could not complete activity.')) }} onEdit={openEditTask} onDelete={task => { void softDelete(task).catch(reason => setToast(reason instanceof Error ? reason.message : 'Could not move activity to trash.')) }} onRestore={task => { void restoreTask(task).catch(reason => setToast(reason instanceof Error ? reason.message : 'Could not restore activity.')) }} onDeleteForever={task => { void deleteTaskForever(task).catch(reason => setToast(reason instanceof Error ? reason.message : 'Could not permanently delete activity.')) }} onExport={() => downloadCalendarFile(tasks.filter(task => !task.deletedAt))} onWork={task => { setWorkTask(task); setPage('Companion') }}/>
+      ? <PlannerPage tasks={tasks} subjects={subjects} dailyStudyMinutes={settings.dailyStudyMinutes ?? 120} onSaveStudyBudget={saveStudyBudget} onAddSubject={addSubject} onSyncMoodle={syncMoodle} onAdd={openNewTask} onComplete={task => { void completeTask(task).catch(reason => setToast(reason instanceof Error ? reason.message : 'Could not complete activity.')) }} onEdit={openEditTask} onDelete={task => { void softDelete(task).catch(reason => setToast(reason instanceof Error ? reason.message : 'Could not move activity to trash.')) }} onRestore={task => { void restoreTask(task).catch(reason => setToast(reason instanceof Error ? reason.message : 'Could not restore activity.')) }} onDeleteForever={task => { void deleteTaskForever(task).catch(reason => setToast(reason instanceof Error ? reason.message : 'Could not permanently delete activity.')) }} onExport={() => downloadCalendarFile(tasks.filter(task => !task.deletedAt))} onWork={task => { setWorkTask(task); setPage('Companion') }}/>
       : page === 'Companion'
-        ? <CompanionPage duckState={duckState} profile={profile} equippedIds={equippedIds} achievements={achievementIds} titles={titleCatalog.filter(title => titles.includes(title.id)).map(({ id, name, icon3d }) => ({ id, name, icon3d }))} qualifyingDates={qualifyingDates} tasks={tasks} workChunks={workChunks} workTask={workTask} onWorkBlock={saveWorkBlock} reducedMotion={settings.reducedMotion || settings.batterySaver} onProfile={() => setProfileEditorOpen(true)} onPet={petDuck} onEquipTitle={titleId => { void equipTitle(titleId).catch(reason => setToast(reason instanceof Error ? reason.message : 'Could not equip this title.')) }} onOpenWrapped={openWeeklyWrapped}/>
-        : <StorePage coins={duckState.coins} xp={duckState.xp} streak={duckState.streak} ownedIds={ownedIds} equippedIds={equippedIds} achievements={achievementIds} onUnlock={unlockOutfit} onEquip={equipOutfit} onUnequip={unequipOutfit} onPreview={item => { void recordGameAction('outfit_previewed', item.id, item.name).then(reloadData).catch(reason => setToast(reason instanceof Error ? reason.message : 'Could not save this preview.')) }} backgrounds={backgroundCatalog} ownedBackgroundIds={ownedBackgroundIds} activeBackgroundId={settings.activeBackgroundId ?? 'sunlit-study-desk'} onUnlockBackground={unlockBackground} onEquipBackground={equipBackground}/>
+        ? <CompanionPage duckState={duckState} profile={profile} equippedIds={equippedIds} achievements={achievementIds} titles={titleCatalog.filter(title => titles.includes(title.id)).map(({ id, name, icon3d }) => ({ id, name, icon3d }))} qualifyingDates={qualifyingDates} tasks={tasks} workChunks={workChunks} workTask={workTask} onWorkBlock={saveWorkBlock} reducedMotion={settings.reducedMotion || settings.batterySaver} streakPetId={settings.streakPetId ?? defaultStreakPetId} onSelectStreakPet={(petId: StreakPetId) => { void saveSettings({ streakPetId: petId }).catch(reason => setToast(reason instanceof Error ? reason.message : 'Could not save your streak pet.')) }} onProfile={() => setProfileEditorOpen(true)} onPet={petDuck} onEquipTitle={titleId => { void equipTitle(titleId).catch(reason => setToast(reason instanceof Error ? reason.message : 'Could not equip this title.')) }} onOpenWrapped={openWeeklyWrapped} objectiveRows={objectiveRows} onClaimObjective={claimObjective} onOpenArcade={() => setArcadeOpen(true)}/>
+        : <StorePage coins={duckState.coins} xp={duckState.xp} streak={duckState.streak} ownedIds={ownedIds} equippedIds={equippedIds} achievements={achievementIds} onUnlock={unlockOutfit} onEquip={equipOutfit} onUnequip={unequipOutfit} onPreview={item => { void recordGameAction('outfit_previewed', item.id, item.name).then(reloadData).catch(reason => setToast(reason instanceof Error ? reason.message : 'Could not save this preview.')) }} backgrounds={backgroundCatalog} ownedBackgroundIds={ownedBackgroundIds} activeBackgroundId={settings.activeBackgroundId ?? 'sunlit-study-desk'} onUnlockBackground={unlockBackground} onEquipBackground={equipBackground} reducedMotion={settings.reducedMotion || settings.batterySaver} onShowCharacters={() => setPage('Companion')} onShowFruitPets={openFruitPets} onOpenGames={() => setArcadeOpen(true)}/>
 
   return <div className="app-shell">
     <aside className="sidebar">
@@ -524,18 +604,20 @@ export default function App() {
     </aside>
     <main className="main-column">
       <header className="topbar"><div className="mobile-brand"><span className="brand-duck">Q</span><b>QuackTrack</b></div><div className="topbar-greeting"><span className="topbar-mark"><Sparkles size={16}/></span><div><b>{page}</b><small>{page==='Home'?'Your cozy corner, just for you':'A little progress, at your pace'}</small></div></div>
-        <div className="topbar-actions"><div className="balance-chip"><span><Sparkles size={14}/>{duckState.xp} XP</span><i/><span className="coin-label"><Coins size={15}/>{duckState.coins}</span></div><span className="header-status-pill streak-status"><Flame size={14}/>{duckState.streak}</span><span className={`header-status-pill connection-status ${isOnline?'online':'offline'}`}>{isOnline?<Wifi size={14}/>:<WifiOff size={14}/>}<span>{isOnline?'Online':'Offline'}</span></span>
+        <div className="topbar-actions"><div className="balance-chip"><span><Sparkles size={14}/>{duckState.xp} XP</span><i/><span className="coin-label"><Coins size={15}/>{duckState.coins}</span></div><span className="header-status-pill streak-status"><StreakPet petId={settings.streakPetId ?? defaultStreakPetId} size={29} reducedMotion={settings.reducedMotion || settings.batterySaver}/><span>{duckState.streak}</span></span><span className={`header-status-pill connection-status ${isOnline?'online':'offline'}`}>{isOnline?<Wifi size={14}/>:<WifiOff size={14}/>}<span>{isOnline?'Online':'Offline'}</span></span>
           <div className="header-popover-anchor"><button className={`header-icon-button ${notificationsOpen?'selected':''}`} aria-label={`Notifications, ${unreadCount} unread`} aria-expanded={notificationsOpen} onClick={()=>{setNotificationsOpen(value=>!value);setAccountMenuOpen(false)}}><Icon3D name="bell" size={27}/>{unreadCount>0&&<i>{unreadCount>9?'9+':unreadCount}</i>}</button>{notificationsOpen&&<NotificationPopover items={notifications} unreadCount={unreadCount} onRead={markRead} onDismiss={dismissNotification} onOpenTask={openTaskFromNotification}/>}</div>
           <div className="header-popover-anchor"><button className="account-button" aria-expanded={accountMenuOpen} onClick={()=>{setAccountMenuOpen(value=>!value);setNotificationsOpen(false)}}><span className={`avatar-token border-${profile.avatarBorder}`}><Icon3D name="profile" size={27}/></span><span className="account-name">{profile.nickname||'Friend'}<small>{profile.activeTitle||'Hatchling'}</small></span><ChevronDown size={14}/></button>{accountMenuOpen&&<div className="account-popover"><button onClick={()=>{setProfileEditorOpen(true);setAccountMenuOpen(false)}}><UserRound size={16}/>Edit profile</button><button onClick={()=>{setPreferencesOpen(true);setAccountMenuOpen(false)}}><SettingsIcon size={16}/>Preferences</button></div>}</div>
         </div>
       </header>
-      <div className="page-content">{pageContent}</div>
+      <div className={`page-content ${page === 'Store' ? 'has-wardrobe-hud' : ''}`}>{pageContent}</div>
       <nav className="mobile-tabbar" aria-label="Primary navigation">{navigation.map(item=><button key={item.label} className={page===item.label?'active':''} aria-current={page===item.label?'page':undefined} onClick={()=>{setPage(item.label);triggerSound('buttonClick')}}><Icon3D name={item.icon} size={31}/><span>{item.label}</span></button>)}</nav>
     </main>
-    {taskEditorOpen&&<TaskEditorModal task={taskEditor} onClose={()=>setTaskEditorOpen(false)} onSave={saveTask}/>}
+    {taskEditorOpen&&<TaskEditorModal task={taskEditor} subjects={subjects.map(subject=>subject.name)} onClose={()=>setTaskEditorOpen(false)} onSave={saveTask}/>}
     {profileEditorOpen&&<ProfileEditorModal profile={profile} titles={titleCatalog.filter(title => titles.includes(title.id)).map(title => title.name)} onClose={()=>setProfileEditorOpen(false)} onSave={saveProfile}/>}
     {preferencesOpen&&<PreferencesModal settings={settings} onSave={saveSettings} onClose={()=>setPreferencesOpen(false)} onNotifications={askNotificationPermission} notificationStatus={notificationStatus} onExportBackup={exportBackup} onImportBackup={restoreBackup}/>}
     {weeklyWrappedOpen&&<WeeklyWrappedModal reducedMotion={settings.reducedMotion||settings.batterySaver} onClose={()=>setWeeklyWrappedOpen(false)} onSoundError={message=>setToast(message)}/>}
+    {arcadeOpen&&<ArcadeModal onClose={()=>setArcadeOpen(false)} onFinish={finishArcadeRound} reducedMotion={settings.reducedMotion || settings.batterySaver} muted={!settings.sound || !!settings.muted || !!settings.batterySaver}/>}
+    {unclaimedAchievementId && achievementCatalog.find(item => item.id === unclaimedAchievementId) && <AchievementClaimModal achievement={achievementCatalog.find(item => item.id === unclaimedAchievementId)!} reducedMotion={settings.reducedMotion || settings.batterySaver} onClaim={claimAchievement} onClose={() => setUnclaimedAchievementId(undefined)}/>}
     {rewardFlight>0&&<div className="coin-flight" aria-hidden="true"><Coins size={19}/>+{rewardFlight}</div>}
     {duckReaction!=='idle'&&<div className={`reaction-popover mood-${duckReaction}`} role="status"><Duck compact mood={duckReaction} reducedMotion={settings.reducedMotion||settings.batterySaver}/><span>{duckReaction==='celebrate'?'Lovely work! · Galing!':'You made progress. Next step, when you’re ready.'}</span></div>}
     {toast&&<div className="toast-message" role="status">{toast}<button aria-label="Dismiss message" onClick={()=>setToast('')}><X size={15}/></button></div>}

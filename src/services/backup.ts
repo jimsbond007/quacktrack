@@ -1,4 +1,4 @@
-import { db, type AchievementRecord, type BackgroundRecord, type DuckState, type EquippedRecord, type OutfitRecord, type Profile, type Settings, type SoundPackRecord, type TitleRecord } from '../db'
+import { db, type AchievementRecord, type BackgroundRecord, type DuckState, type EquippedRecord, type GameStatRecord, type LMSActivityRecord, type NotificationLogRecord, type ObjectiveRecord, type OutfitRecord, type Profile, type Settings, type SoundPackRecord, type SubjectRecord, type TitleRecord, type WrappedSnapshotRecord } from '../db'
 import type { ActivityNotification, AuditLog, EconomyTransaction, Task, WorkChunk } from '../types'
 
 interface BackupTables {
@@ -16,6 +16,12 @@ interface BackupTables {
   achievements: AchievementRecord[]
   titles: TitleRecord[]
   soundPacks: SoundPackRecord[]
+  subjects: SubjectRecord[]
+  lmsActivities: LMSActivityRecord[]
+  objectives: ObjectiveRecord[]
+  gamesStats: GameStatRecord[]
+  wrappedSnapshots: WrappedSnapshotRecord[]
+  notificationLogs: NotificationLogRecord[]
 }
 
 interface BackupFile {
@@ -29,7 +35,10 @@ const tableNames = [
   'tasks', 'profile', 'duckState', 'settings', 'notifications', 'workChunks',
   'auditLogs', 'transactions', 'outfits', 'backgrounds', 'equipped',
   'achievements', 'titles', 'soundPacks',
+  'subjects', 'lmsActivities', 'objectives', 'gamesStats', 'wrappedSnapshots', 'notificationLogs',
 ] as const
+
+const optionalBackupTables = new Set<string>(['subjects', 'lmsActivities', 'objectives', 'gamesStats', 'wrappedSnapshots', 'notificationLogs'])
 
 export async function exportBackup(): Promise<void> {
   const file: BackupFile = {
@@ -51,6 +60,12 @@ export async function exportBackup(): Promise<void> {
       achievements: await db.achievements.toArray(),
       titles: await db.titles.toArray(),
       soundPacks: await db.soundPacks.toArray(),
+      subjects: await db.subjects.toArray(),
+      lmsActivities: await db.lmsActivities.toArray(),
+      objectives: await db.objectives.toArray(),
+      gamesStats: await db.gamesStats.toArray(),
+      wrappedSnapshots: await db.wrappedSnapshots.toArray(),
+      notificationLogs: await db.notificationLogs.toArray(),
     },
   }
   const link = document.createElement('a')
@@ -68,14 +83,19 @@ function validateBackup(value: unknown): BackupFile {
   if (!isRecord(value) || value.format !== 'quacktrack-backup' || value.version !== 1 || !isRecord(value.tables)) {
     throw new Error('This is not a supported QuackTrack backup.')
   }
+  const tables = { ...value.tables }
   for (const name of tableNames) {
-    const records = value.tables[name]
+    const records = tables[name]
+    if (records === undefined && optionalBackupTables.has(name)) {
+      tables[name] = []
+      continue
+    }
     const key = name === 'equipped' ? 'slot' : 'id'
     if (!Array.isArray(records) || !records.every(record => isRecord(record) && typeof record[key] === 'string')) {
       throw new Error(`The backup has invalid ${name} data.`)
     }
   }
-  return value as unknown as BackupFile
+  return { ...value, tables } as unknown as BackupFile
 }
 
 export async function importBackup(contents: string): Promise<void> {
@@ -89,13 +109,16 @@ export async function importBackup(contents: string): Promise<void> {
   await db.transaction(
     'rw',
     [db.tasks, db.profile, db.duckState, db.settings, db.notifications, db.workChunks, db.auditLogs, db.transactions,
-      db.outfits, db.backgrounds, db.equipped, db.achievements, db.titles, db.soundPacks],
+      db.outfits, db.backgrounds, db.equipped, db.achievements, db.titles, db.soundPacks, db.subjects,
+      db.lmsActivities, db.objectives, db.gamesStats, db.wrappedSnapshots, db.notificationLogs],
     async () => {
       await Promise.all([
         db.tasks.clear(), db.profile.clear(), db.duckState.clear(), db.settings.clear(),
         db.notifications.clear(), db.workChunks.clear(), db.auditLogs.clear(), db.transactions.clear(),
         db.outfits.clear(), db.backgrounds.clear(), db.equipped.clear(), db.achievements.clear(),
         db.titles.clear(), db.soundPacks.clear(),
+        db.subjects.clear(), db.lmsActivities.clear(), db.objectives.clear(), db.gamesStats.clear(),
+        db.wrappedSnapshots.clear(), db.notificationLogs.clear(),
       ])
       const tables: BackupTables = backup.tables
       await Promise.all([
@@ -113,6 +136,12 @@ export async function importBackup(contents: string): Promise<void> {
         tables.achievements.length && db.achievements.bulkPut(tables.achievements),
         tables.titles.length && db.titles.bulkPut(tables.titles),
         tables.soundPacks.length && db.soundPacks.bulkPut(tables.soundPacks),
+        tables.subjects.length && db.subjects.bulkPut(tables.subjects),
+        tables.lmsActivities.length && db.lmsActivities.bulkPut(tables.lmsActivities),
+        tables.objectives.length && db.objectives.bulkPut(tables.objectives),
+        tables.gamesStats.length && db.gamesStats.bulkPut(tables.gamesStats),
+        tables.wrappedSnapshots.length && db.wrappedSnapshots.bulkPut(tables.wrappedSnapshots),
+        tables.notificationLogs.length && db.notificationLogs.bulkPut(tables.notificationLogs),
       ])
     },
   )

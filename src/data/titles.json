@@ -1,22 +1,503 @@
 [
-  {"id":"hatchling","name":"Hatchling","badgeColor":"#F5B700","icon3d":"duck","unlockRule":{"type":"starter"}},
-  {"id":"freshie-quack","name":"Freshie Quack","badgeColor":"#2EC4B6","icon3d":"sparkle","unlockRule":{"type":"tasks_completed","threshold":1}},
-  {"id":"list-maker","name":"List Maker","badgeColor":"#7C5CFF","icon3d":"planner","unlockRule":{"type":"tasks_added","threshold":5}},
-  {"id":"chunk-apprentice","name":"Chunk Apprentice","badgeColor":"#0F9D95","icon3d":"focus","unlockRule":{"type":"work_blocks","threshold":3}},
-  {"id":"early-duck","name":"Early Duck","badgeColor":"#E09F00","icon3d":"sun","unlockRule":{"type":"early_completions","threshold":1}},
-  {"id":"punctual-paddler","name":"Punctual Paddler","badgeColor":"#15803D","icon3d":"check","unlockRule":{"type":"on_time_tasks","threshold":10}},
-  {"id":"campus-commuter","name":"Campus Commuter","badgeColor":"#0F9D95","icon3d":"calendar","unlockRule":{"type":"tasks_added","threshold":10}},
-  {"id":"rainy-day-runner","name":"Rainy-Day Runner","badgeColor":"#5B9FC2","icon3d":"offline","unlockRule":{"type":"streak_days","threshold":3}},
-  {"id":"copyeditor-duck","name":"Copyeditor Duck","badgeColor":"#22A56A","icon3d":"notebook","unlockRule":{"type":"on_time_tasks","threshold":25}},
-  {"id":"midnight-scholar","name":"Midnight Scholar","badgeColor":"#654A9E","icon3d":"moon","unlockRule":{"type":"evening_focus_blocks","threshold":3}},
-  {"id":"streak-keeper","name":"Streak Keeper","badgeColor":"#E86A4A","icon3d":"flame","unlockRule":{"type":"streak_days","threshold":7}},
-  {"id":"pixel-knight","name":"Pixel Knight","badgeColor":"#8995A9","icon3d":"shield","unlockRule":{"type":"achievement","achievementId":"two-week-samurai"}},
-  {"id":"baybayin-bard","name":"Baybayin Bard","badgeColor":"#654A9E","icon3d":"history","unlockRule":{"type":"achievement","achievementId":"clean-slate"}},
-  {"id":"brownout-survivor","name":"Brownout Survivor","badgeColor":"#D99200","icon3d":"candle","unlockRule":{"type":"brownout_actions","threshold":1}},
-  {"id":"deadline-samurai","name":"Deadline Samurai","badgeColor":"#B6424A","icon3d":"shield","unlockRule":{"type":"achievement","achievementId":"two-week-samurai"}},
-  {"id":"task-tactician","name":"Task Tactician","badgeColor":"#6C4DFF","icon3d":"planner","unlockRule":{"type":"tasks_completed","threshold":20}},
-  {"id":"solar-nomad","name":"Solar Nomad","badgeColor":"#D58832","icon3d":"sun","unlockRule":{"type":"achievement","achievementId":"monthly-monarch"}},
-  {"id":"deans-list-duck","name":"Dean's List Duck","badgeColor":"#15803D","icon3d":"medal","unlockRule":{"type":"achievement","achievementId":"clean-slate"}},
-  {"id":"archmage-of-focus","name":"Archmage of Focus","badgeColor":"#7757C7","icon3d":"focus","unlockRule":{"type":"focus_minutes","threshold":500}},
-  {"id":"grand-quack-sovereign","name":"Grand Quack Sovereign","badgeColor":"#7646A8","icon3d":"crown","unlockRule":{"type":"prestige_combo","threshold":25,"streak":30,"outfits":15}}
+  {
+    "id": "hatchling",
+    "name": "Hatchling",
+    "badgeColor": "#F5B700",
+    "icon3d": "duck",
+    "unlockRule": {
+      "type": "starter"
+    }
+  },
+  {
+    "id": "freshie-quack",
+    "name": "Freshie Quack",
+    "badgeColor": "#2EC4B6",
+    "icon3d": "sparkle",
+    "unlockRule": {
+      "type": "tasks_completed",
+      "threshold": 1
+    }
+  },
+  {
+    "id": "list-maker",
+    "name": "List Maker",
+    "badgeColor": "#7C5CFF",
+    "icon3d": "planner",
+    "unlockRule": {
+      "type": "tasks_added",
+      "threshold": 5
+    }
+  },
+  {
+    "id": "chunk-apprentice",
+    "name": "Chunk Apprentice",
+    "badgeColor": "#0F9D95",
+    "icon3d": "focus",
+    "unlockRule": {
+      "type": "work_blocks",
+      "threshold": 3
+    }
+  },
+  {
+    "id": "early-duck",
+    "name": "Early Duck",
+    "badgeColor": "#E09F00",
+    "icon3d": "sun",
+    "unlockRule": {
+      "type": "early_completions",
+      "threshold": 1
+    }
+  },
+  {
+    "id": "punctual-paddler",
+    "name": "Punctual Paddler",
+    "badgeColor": "#15803D",
+    "icon3d": "check",
+    "unlockRule": {
+      "type": "on_time_tasks",
+      "threshold": 10
+    }
+  },
+  {
+    "id": "campus-commuter",
+    "name": "Campus Commuter",
+    "badgeColor": "#0F9D95",
+    "icon3d": "calendar",
+    "unlockRule": {
+      "type": "tasks_added",
+      "threshold": 10
+    }
+  },
+  {
+    "id": "rainy-day-runner",
+    "name": "Rainy-Day Runner",
+    "badgeColor": "#5B9FC2",
+    "icon3d": "offline",
+    "unlockRule": {
+      "type": "streak_days",
+      "threshold": 3
+    }
+  },
+  {
+    "id": "copyeditor-duck",
+    "name": "Copyeditor Duck",
+    "badgeColor": "#22A56A",
+    "icon3d": "notebook",
+    "unlockRule": {
+      "type": "on_time_tasks",
+      "threshold": 25
+    }
+  },
+  {
+    "id": "midnight-scholar",
+    "name": "Midnight Scholar",
+    "badgeColor": "#654A9E",
+    "icon3d": "moon",
+    "unlockRule": {
+      "type": "evening_focus_blocks",
+      "threshold": 3
+    }
+  },
+  {
+    "id": "streak-keeper",
+    "name": "Streak Keeper",
+    "badgeColor": "#E86A4A",
+    "icon3d": "flame",
+    "unlockRule": {
+      "type": "streak_days",
+      "threshold": 7
+    }
+  },
+  {
+    "id": "pixel-knight",
+    "name": "Pixel Knight",
+    "badgeColor": "#8995A9",
+    "icon3d": "shield",
+    "unlockRule": {
+      "type": "achievement",
+      "achievementId": "two-week-samurai"
+    }
+  },
+  {
+    "id": "baybayin-bard",
+    "name": "Baybayin Bard",
+    "badgeColor": "#654A9E",
+    "icon3d": "history",
+    "unlockRule": {
+      "type": "achievement",
+      "achievementId": "clean-slate"
+    }
+  },
+  {
+    "id": "brownout-survivor",
+    "name": "Brownout Survivor",
+    "badgeColor": "#D99200",
+    "icon3d": "candle",
+    "unlockRule": {
+      "type": "brownout_actions",
+      "threshold": 1
+    }
+  },
+  {
+    "id": "deadline-samurai",
+    "name": "Deadline Samurai",
+    "badgeColor": "#B6424A",
+    "icon3d": "shield",
+    "unlockRule": {
+      "type": "achievement",
+      "achievementId": "two-week-samurai"
+    }
+  },
+  {
+    "id": "task-tactician",
+    "name": "Task Tactician",
+    "badgeColor": "#6C4DFF",
+    "icon3d": "planner",
+    "unlockRule": {
+      "type": "tasks_completed",
+      "threshold": 20
+    }
+  },
+  {
+    "id": "solar-nomad",
+    "name": "Solar Nomad",
+    "badgeColor": "#D58832",
+    "icon3d": "sun",
+    "unlockRule": {
+      "type": "achievement",
+      "achievementId": "monthly-monarch"
+    }
+  },
+  {
+    "id": "deans-list-duck",
+    "name": "Dean's List Duck",
+    "badgeColor": "#15803D",
+    "icon3d": "medal",
+    "unlockRule": {
+      "type": "achievement",
+      "achievementId": "clean-slate"
+    }
+  },
+  {
+    "id": "archmage-of-focus",
+    "name": "Archmage of Focus",
+    "badgeColor": "#7757C7",
+    "icon3d": "focus",
+    "unlockRule": {
+      "type": "focus_minutes",
+      "threshold": 500
+    }
+  },
+  {
+    "id": "grand-quack-sovereign",
+    "name": "Grand Quack Sovereign",
+    "badgeColor": "#7646A8",
+    "icon3d": "crown",
+    "unlockRule": {
+      "type": "prestige_combo",
+      "threshold": 25,
+      "streak": 30,
+      "outfits": 15
+    }
+  },
+  {
+    "id": "polangui-paddler",
+    "name": "Polangui Paddler",
+    "badgeColor": "#4A9F85",
+    "icon3d": "duck",
+    "unlockRule": {
+      "type": "tasks_completed",
+      "threshold": 5
+    }
+  },
+  {
+    "id": "bicol-brainstormer",
+    "name": "Bicol Brainstormer",
+    "badgeColor": "#4F7F9C",
+    "icon3d": "sparkle",
+    "unlockRule": {
+      "type": "work_blocks",
+      "threshold": 10
+    }
+  },
+  {
+    "id": "subject-scout",
+    "name": "Subject Scout",
+    "badgeColor": "#2EC4B6",
+    "icon3d": "planner",
+    "unlockRule": {
+      "type": "focused_subjects",
+      "threshold": 2
+    }
+  },
+  {
+    "id": "deadline-dancer",
+    "name": "Deadline Dancer",
+    "badgeColor": "#F5B700",
+    "icon3d": "calendar",
+    "unlockRule": {
+      "type": "on_time_tasks",
+      "threshold": 5
+    }
+  },
+  {
+    "id": "focus-forager",
+    "name": "Focus Forager",
+    "badgeColor": "#6C4DFF",
+    "icon3d": "focus",
+    "unlockRule": {
+      "type": "focus_minutes",
+      "threshold": 60
+    }
+  },
+  {
+    "id": "library-lantern",
+    "name": "Library Lantern",
+    "badgeColor": "#E09F00",
+    "icon3d": "candle",
+    "unlockRule": {
+      "type": "focus_minutes",
+      "threshold": 180
+    }
+  },
+  {
+    "id": "memory-maven",
+    "name": "Memory Maven",
+    "badgeColor": "#F472B6",
+    "icon3d": "sparkle",
+    "unlockRule": {
+      "type": "achievement",
+      "achievementId": "arcade-curious"
+    }
+  },
+  {
+    "id": "pattern-paddler",
+    "name": "Pattern Paddler",
+    "badgeColor": "#2EC4B6",
+    "icon3d": "sparkle",
+    "unlockRule": {
+      "type": "achievement",
+      "achievementId": "mind-gym"
+    }
+  },
+  {
+    "id": "concept-captain",
+    "name": "Concept Captain",
+    "badgeColor": "#6C4DFF",
+    "icon3d": "notebook",
+    "unlockRule": {
+      "type": "achievement",
+      "achievementId": "subject-scholar"
+    }
+  },
+  {
+    "id": "flashcard-friend",
+    "name": "Flashcard Friend",
+    "badgeColor": "#F5B700",
+    "icon3d": "notebook",
+    "unlockRule": {
+      "type": "achievement",
+      "achievementId": "card-sharp"
+    }
+  },
+  {
+    "id": "offline-orbit",
+    "name": "Offline Orbit",
+    "badgeColor": "#0F9D95",
+    "icon3d": "offline",
+    "unlockRule": {
+      "type": "offline_actions",
+      "threshold": 5
+    }
+  },
+  {
+    "id": "rainy-room-ranger",
+    "name": "Rainy Room Ranger",
+    "badgeColor": "#4F7F9C",
+    "icon3d": "offline",
+    "unlockRule": {
+      "type": "backgrounds_owned",
+      "threshold": 4
+    }
+  },
+  {
+    "id": "soundboard-sage",
+    "name": "Soundboard Sage",
+    "badgeColor": "#B6424A",
+    "icon3d": "audio",
+    "unlockRule": {
+      "type": "sound_packs_verified",
+      "threshold": 2
+    }
+  },
+  {
+    "id": "coin-cove-keeper",
+    "name": "Coin Cove Keeper",
+    "badgeColor": "#E09F00",
+    "icon3d": "coin",
+    "unlockRule": {
+      "type": "coins_earned",
+      "threshold": 250
+    }
+  },
+  {
+    "id": "soft-reset-scholar",
+    "name": "Soft Reset Scholar",
+    "badgeColor": "#6C4DFF",
+    "icon3d": "flame",
+    "unlockRule": {
+      "type": "streak_days",
+      "threshold": 10
+    }
+  },
+  {
+    "id": "midterm-moonlighter",
+    "name": "Midterm Moonlighter",
+    "badgeColor": "#654A9E",
+    "icon3d": "moon",
+    "unlockRule": {
+      "type": "evening_focus_blocks",
+      "threshold": 5
+    }
+  },
+  {
+    "id": "morning-momentum",
+    "name": "Morning Momentum",
+    "badgeColor": "#E09F00",
+    "icon3d": "sun",
+    "unlockRule": {
+      "type": "early_completions",
+      "threshold": 5
+    }
+  },
+  {
+    "id": "focus-architect",
+    "name": "Focus Architect",
+    "badgeColor": "#7757C7",
+    "icon3d": "focus",
+    "unlockRule": {
+      "type": "work_blocks",
+      "threshold": 30
+    }
+  },
+  {
+    "id": "planner-pilot",
+    "name": "Planner Pilot",
+    "badgeColor": "#4A9F85",
+    "icon3d": "planner",
+    "unlockRule": {
+      "type": "tasks_added",
+      "threshold": 25
+    }
+  },
+  {
+    "id": "steady-scholar",
+    "name": "Steady Scholar",
+    "badgeColor": "#2EC4B6",
+    "icon3d": "check",
+    "unlockRule": {
+      "type": "qualifying_days_30",
+      "threshold": 15
+    }
+  },
+  {
+    "id": "quest-cartographer",
+    "name": "Quest Cartographer",
+    "badgeColor": "#6C4DFF",
+    "icon3d": "history",
+    "unlockRule": {
+      "type": "achievement",
+      "achievementId": "objective-claimed"
+    }
+  },
+  {
+    "id": "term-tracker",
+    "name": "Term Tracker",
+    "badgeColor": "#0F9D95",
+    "icon3d": "notebook",
+    "unlockRule": {
+      "type": "subject_tasks_completed",
+      "threshold": 20
+    }
+  },
+  {
+    "id": "course-connector",
+    "name": "Course Connector",
+    "badgeColor": "#4A9F85",
+    "icon3d": "notebook",
+    "unlockRule": {
+      "type": "coded_subjects",
+      "threshold": 3
+    }
+  },
+  {
+    "id": "rain-check-keeper",
+    "name": "Rain-Check Keeper",
+    "badgeColor": "#5B9FC2",
+    "icon3d": "shield",
+    "unlockRule": {
+      "type": "offline_actions",
+      "threshold": 20
+    }
+  },
+  {
+    "id": "badge-botanist",
+    "name": "Badge Botanist",
+    "badgeColor": "#E09F00",
+    "icon3d": "medal",
+    "unlockRule": {
+      "type": "achievement",
+      "achievementId": "five-goals"
+    }
+  },
+  {
+    "id": "daily-dynamo",
+    "name": "Daily Dynamo",
+    "badgeColor": "#F472B6",
+    "icon3d": "sparkle",
+    "unlockRule": {
+      "type": "game_rounds",
+      "threshold": 10
+    }
+  },
+  {
+    "id": "card-table-scholar",
+    "name": "Card Table Scholar",
+    "badgeColor": "#B6424A",
+    "icon3d": "notebook",
+    "unlockRule": {
+      "type": "achievement",
+      "achievementId": "perfect-pair"
+    }
+  },
+  {
+    "id": "circuit-of-calm",
+    "name": "Circuit of Calm",
+    "badgeColor": "#6C4DFF",
+    "icon3d": "palette",
+    "unlockRule": {
+      "type": "backgrounds_owned",
+      "threshold": 7
+    }
+  },
+  {
+    "id": "focus-compass",
+    "name": "Focus Compass",
+    "badgeColor": "#4F7F9C",
+    "icon3d": "clock",
+    "unlockRule": {
+      "type": "focus_minutes",
+      "threshold": 900
+    }
+  },
+  {
+    "id": "bicol-arcade-legend",
+    "name": "Bicol Arcade Legend",
+    "badgeColor": "#E09F00",
+    "icon3d": "crown",
+    "unlockRule": {
+      "type": "achievement",
+      "achievementId": "arcade-winner"
+    }
+  }
 ]

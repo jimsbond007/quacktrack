@@ -1,8 +1,10 @@
 export type TaskStatus = 'pending' | 'on_time' | 'late_passed' | 'no_submission'
 export type Difficulty = 'easy' | 'medium' | 'hard'
+export type StreakPetId = 'strawberry' | 'mango' | 'orange' | 'blueberry' | 'watermelon' | 'pineapple'
 
 export interface Task {
   id: string
+  lmsActivityId?: string
   title: string
   subject: string
   description: string
@@ -45,7 +47,7 @@ export interface WorkChunk {
 export interface AuditLog {
   id: string
   recordId: string
-  action: 'created' | 'edited' | 'completed' | 'deleted' | 'restored' | 'deleted_forever' | 'rewarded' | 'pet' | 'outfit_equipped' | 'outfit_previewed' | 'calendar_exported' | 'offline_action' | 'brownout' | 'theme_used' | 'sound_pack_verified' | 'achievement_unlocked'
+  action: 'created' | 'edited' | 'completed' | 'deleted' | 'restored' | 'deleted_forever' | 'rewarded' | 'pet' | 'outfit_equipped' | 'outfit_previewed' | 'calendar_exported' | 'offline_action' | 'brownout' | 'theme_used' | 'sound_pack_verified' | 'achievement_unlocked' | 'objective_claimed' | 'game_round' | 'offline_task_completed'
   timestamp: number
   details: string
 }

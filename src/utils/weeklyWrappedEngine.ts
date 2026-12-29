@@ -26,8 +26,11 @@ export interface WrappedAchievement {
 
 export interface WrappedSubject {
   subject: string
+  courseCode?: string
   minutes: number
   workBlocks: number
+  tasksListed: number
+  tasksCompleted: number
 }
 
 export type WrappedPersona = 'Zero-Crunch Tactician' | 'Early Quack' | 'Brownout Survivor' | 'Comeback Paddler' | 'Steady Pacer' | 'Gentle Starter'
@@ -131,13 +134,14 @@ function personaFor(input: {
 export async function computeWeeklyWrapped(now = Date.now()): Promise<WeeklyWrappedStats> {
   const currentBounds = weekBounds(now)
   const previousBounds = { start: currentBounds.start - 7 * DAY_MS, end: currentBounds.start }
-  const [tasks, chunks, transactions, achievements, audits, duck] = await Promise.all([
+  const [tasks, chunks, transactions, achievements, audits, duck, subjects] = await Promise.all([
     db.tasks.toArray(),
     db.workChunks.toArray(),
     db.transactions.toArray(),
     db.achievements.toArray(),
     db.auditLogs.toArray(),
     db.duckState.get('main'),
+    db.subjects.toArray(),
   ])
   if (!duck) throw new Error('Local companion data is unavailable for Weekly Wrapped.')
 
@@ -145,19 +149,50 @@ export async function computeWeeklyWrapped(now = Date.now()): Promise<WeeklyWrap
   const previousTasks = countTasks(tasks, previousBounds.start, previousBounds.end)
   const currentChunks = chunks.filter(chunk => chunk.startedAt >= currentBounds.start && chunk.startedAt < currentBounds.end)
   const taskById = new Map(tasks.map(task => [task.id, task]))
-  const subjectStats = new Map<string, { subject: string; milliseconds: number; workBlocks: number }>()
+  const subjectStats = new Map<string, { subject: string; courseCode?: string; milliseconds: number; workBlocks: number; tasksListed: number; tasksCompleted: number }>()
+  const subjectByName = new Map(subjects.map(item => [item.name.trim().toLocaleLowerCase(), item]))
+  const getSubjectStats = (subjectName: string) => {
+    const name = subjectName.trim()
+    if (!name) return undefined
+    const key = name.toLocaleLowerCase()
+    const record = subjectByName.get(key)
+    const stats = subjectStats.get(key) ?? {
+      subject: record?.name ?? name,
+      courseCode: record?.courseCode?.trim() || undefined,
+      milliseconds: 0,
+      workBlocks: 0,
+      tasksListed: 0,
+      tasksCompleted: 0,
+    }
+    subjectStats.set(key, stats)
+    return stats
+  }
+  tasks.filter(task => !task.deletedAt && task.createdAt >= currentBounds.start && task.createdAt < currentBounds.end)
+    .forEach(task => {
+      const stats = getSubjectStats(task.subject)
+      if (stats) stats.tasksListed += 1
+    })
+  currentTasks.forEach(task => {
+    const stats = getSubjectStats(task.subject)
+    if (stats) stats.tasksCompleted += 1
+  })
   currentChunks.forEach(chunk => {
     const task = chunk.taskId ? taskById.get(chunk.taskId) : undefined
-    const subject = task?.subject.trim() || (task ? 'General study' : 'Independent focus')
-    const key = subject.toLocaleLowerCase()
-    const stats = subjectStats.get(key) ?? { subject, milliseconds: 0, workBlocks: 0 }
+    const stats = task ? getSubjectStats(task.subject) : undefined
+    if (!stats) return
     stats.milliseconds += chunk.activeDuration
     stats.workBlocks += 1
-    subjectStats.set(key, stats)
   })
   const topSubjects = [...subjectStats.values()]
-    .map(stats => ({ subject: stats.subject, minutes: Math.floor(stats.milliseconds / 60_000), workBlocks: stats.workBlocks }))
-    .sort((a, b) => b.minutes - a.minutes || a.subject.localeCompare(b.subject))
+    .map(stats => ({
+      subject: stats.subject,
+      courseCode: stats.courseCode,
+      minutes: Math.floor(stats.milliseconds / 60_000),
+      workBlocks: stats.workBlocks,
+      tasksListed: stats.tasksListed,
+      tasksCompleted: stats.tasksCompleted,
+    }))
+    .sort((a, b) => b.minutes - a.minutes || b.tasksCompleted - a.tasksCompleted || b.tasksListed - a.tasksListed || a.subject.localeCompare(b.subject))
     .slice(0, 5)
   const days = toDayRows(currentBounds.start)
   currentTasks.forEach(task => addActivity(days, task.completedAt!, 'completed'))

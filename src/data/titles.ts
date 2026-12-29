@@ -4,7 +4,12 @@ import { icon3dNames } from './icon3d'
 import { achievementCatalog } from './achievements'
 
 const thresholdRule = z.object({
-  type: z.enum(['tasks_completed','tasks_added','work_blocks','on_time_tasks','early_completions','streak_days','evening_focus_blocks','brownout_actions','focus_minutes']),
+  type: z.enum([
+    'tasks_completed','tasks_added','work_blocks','on_time_tasks','early_completions','streak_days',
+    'evening_focus_blocks','brownout_actions','focus_minutes','focused_subjects','offline_actions',
+    'backgrounds_owned','sound_packs_verified','coins_earned','qualifying_days_30','subjects_added',
+    'subject_tasks_completed','coded_subjects','game_rounds',
+  ]),
   threshold: z.number().nonnegative(),
 })
 
@@ -23,8 +28,8 @@ export const titleSchema = z.object({
 
 export type TitleDefinition = z.infer<typeof titleSchema>
 export const titleCatalog = z.array(titleSchema).parse(titleData)
-if (titleCatalog.length !== 20 || new Set(titleCatalog.map(item => item.id)).size !== 20) {
-  throw new Error('The title catalog must contain exactly 20 unique definitions.')
+if (titleCatalog.length !== 50 || new Set(titleCatalog.map(item => item.id)).size !== 50) {
+  throw new Error('The title catalog must contain exactly 50 unique definitions.')
 }
 const achievementIds = new Set(achievementCatalog.map(item => item.id))
 for (const title of titleCatalog) {

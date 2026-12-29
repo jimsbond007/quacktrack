@@ -24,7 +24,7 @@ function foldLine(line: string): string {
 
 function alertDayStart(deadline: number): number {
   const { year, month, day } = manilaParts(deadline)
-  return Date.UTC(year, month - 1, day) - 8 * 60 * 60 * 1000 + 8 * 60 * 60 * 1000
+  return Date.UTC(year, month - 1, day) - 8 * 60 * 60 * 1000
 }
 
 function dueDayTrigger(deadline: number): string {

@@ -25,6 +25,10 @@ async function progressValues() {
     db.tasks.toArray(), db.workChunks.toArray(), db.transactions.toArray(), db.auditLogs.toArray(),
     db.outfits.toArray(), db.duckState.get('main'),
   ])
+  const [backgrounds, games, subjects, objectives, profile] = await Promise.all([
+    db.backgrounds.toArray(), db.gamesStats.toArray(), db.subjects.toArray(),
+    db.objectives.toArray(), db.profile.get('main'),
+  ])
   const completed = tasks.filter(task => !task.deletedAt && !!task.completedAt)
   const eligibleCompleted = completed.filter(task => task.completedAt! - task.createdAt >= 60_000)
   const onTime = eligibleCompleted.filter(task => task.status === 'on_time')
@@ -40,6 +44,21 @@ async function progressValues() {
   const verifiedPacks = new Set(audits.filter(item => item.action === 'sound_pack_verified').map(item => item.recordId))
   const themes = new Set(audits.filter(item => item.action === 'theme_used').map(item => item.details))
   const focusedSubjects = new Set(chunks.map(chunk => chunk.taskId ? tasks.find(task => task.id === chunk.taskId)?.subject.trim().toLowerCase() : '').filter(Boolean))
+  const completedSubjects = new Set(eligibleCompleted.map(task => task.subject.trim().toLowerCase()).filter(Boolean))
+  const completedBySubject = new Map<string, number>()
+  eligibleCompleted.forEach(task => {
+    const subject = task.subject.trim().toLowerCase()
+    if (subject) completedBySubject.set(subject, (completedBySubject.get(subject) ?? 0) + 1)
+  })
+  const currentWeekStart = Date.now() - 7 * 86_400_000
+  const weeklySubjects = new Set(eligibleCompleted
+    .filter(task => task.completedAt! >= currentWeekStart)
+    .map(task => task.subject.trim().toLowerCase())
+    .filter(Boolean))
+  const objectiveClaims = objectives.filter(item => item.claimedAt)
+  const gameDays = new Set(games.map(game => manilaDateKey(game.playedAt)))
+  const offlineDays = new Set(audits.filter(item => item.action === 'offline_action').map(item => manilaDateKey(item.timestamp)))
+  const profileCompleted = profile?.nickname.trim() && profile.course.trim() ? 1 : 0
   const clearPlanner = tasks.some(task => !task.deletedAt) && tasks.every(task => task.deletedAt || task.completedAt)
   const comeback = rewardDates.some((date, index) => {
     if (index === 0) return false
@@ -82,8 +101,30 @@ async function progressValues() {
     prestige_combo: duck?.level ?? 1,
     comeback: comeback ? 1 : 0,
     early_three_day_completions: onTime.filter(task => task.deadline - task.completedAt! >= 3 * 86_400_000).length,
+    subjects_touched: focusedSubjects.size,
+    completed_subjects: completedSubjects.size,
+    coded_subjects: subjects.filter(subject => subject.courseCode?.trim()).length,
+    top_subject_completions: Math.max(0, ...completedBySubject.values()),
+    weekly_subjects: weeklySubjects.size,
+    subjects_added: subjects.length,
+    subject_tasks_completed: eligibleCompleted.filter(task => task.subject.trim()).length,
+    backgrounds_owned: backgrounds.length,
+    game_rounds: games.length,
+    mind_games_played: new Set(games.filter(game => game.category === 'mind').map(game => game.gameId)).size,
+    card_games_played: new Set(games.filter(game => game.category === 'card').map(game => game.gameId)).size,
+    game_correct_answers: games.reduce((sum, game) => sum + game.correctAnswers, 0),
+    game_wins: games.filter(game => game.score > 0).length,
+    game_days: gameDays.size,
+    offline_game_rounds: games.filter(game => game.offline).length,
+    high_score_rounds: games.filter(game => game.totalQuestions > 0 && game.correctAnswers / game.totalQuestions >= .8).length,
+    offline_task_completions: audits.filter(item => item.action === 'offline_task_completed').length,
+    offline_days: offlineDays.size,
+    objectives_claimed: objectiveClaims.length,
+    objective_days: new Set(objectiveClaims.filter(item => item.claimedAt).map(item => manilaDateKey(item.claimedAt!))).size,
+    weekly_objectives_claimed: objectiveClaims.filter(item => item.claimedAt! >= currentWeekStart).length,
+    profile_completed: profileCompleted ? 1 : 0,
   }
-  return { values, duck, outfits, audits, recentDate }
+  return { values, duck, outfits, audits, recentDate, backgrounds, games, subjects, objectives, profile }
 }
 
 function ruleSatisfied(rule: (typeof titleCatalog)[number]['unlockRule'], values: Record<AchievementAction, number>, earnedAchievementIds: Set<string>, streak: number, outfitCount: number): boolean {
@@ -95,7 +136,10 @@ function ruleSatisfied(rule: (typeof titleCatalog)[number]['unlockRule'], values
 
 export async function evaluateProgress(): Promise<string[]> {
   const awarded: string[] = []
-  await db.transaction('rw', [db.tasks, db.workChunks, db.transactions, db.auditLogs, db.outfits, db.soundPacks, db.duckState, db.achievements, db.titles], async () => {
+  await db.transaction('rw', [
+    db.tasks, db.workChunks, db.transactions, db.auditLogs, db.outfits, db.backgrounds, db.soundPacks,
+    db.duckState, db.achievements, db.titles, db.gamesStats, db.subjects, db.objectives, db.profile,
+  ], async () => {
     const current = await progressValues()
     if (!current.duck) return
     const records = await db.achievements.toArray()
@@ -108,15 +152,9 @@ export async function evaluateProgress(): Promise<string[]> {
         : actual >= definition.threshold
       if (!passed) continue
       const now = Date.now()
-      const record: AchievementRecord = { id: definition.id, unlockedAt: now, claimed: true }
-      const dailyXp = (await db.transactions.where('type').equals('xp').filter(item => item.createdAt >= new Date(`${current.recentDate}T00:00:00+08:00`).getTime()).toArray()).reduce((sum, item) => sum + item.amount, 0)
-      const xp = Math.min(definition.rewardXp, Math.max(0, 120 - dailyXp))
+      const record: AchievementRecord = { id: definition.id, unlockedAt: now, claimed: false }
       await db.achievements.put(record)
       await db.auditLogs.add({ id: crypto.randomUUID(), recordId: definition.id, action: 'achievement_unlocked', timestamp: now, details: definition.title })
-      if (xp > 0) await db.transactions.put({ id: `achievement:${definition.id}:xp`, type: 'xp', amount: xp, reason: 'Achievement reward', sourceId: definition.id, createdAt: now })
-      if (definition.rewardCoins > 0) await db.transactions.put({ id: `achievement:${definition.id}:coins`, type: 'coins', amount: definition.rewardCoins, reason: 'Achievement reward', sourceId: definition.id, createdAt: now })
-      const freshDuck = await db.duckState.get('main')
-      if (freshDuck) await db.duckState.update('main', { xp: freshDuck.xp + xp, coins: freshDuck.coins + definition.rewardCoins, level: Math.floor((freshDuck.xp + xp) / 100) + 1 })
       if (definition.unlockOutfitId && !await db.outfits.get(definition.unlockOutfitId)) {
         await db.outfits.put({ id: definition.unlockOutfitId, unlockedAt: now, unlockSource: 'achievement' })
       }
@@ -139,7 +177,37 @@ export async function evaluateProgress(): Promise<string[]> {
   return awarded
 }
 
-export async function recordGameAction(action: 'pet' | 'outfit_equipped' | 'outfit_previewed' | 'calendar_exported' | 'offline_action' | 'brownout' | 'theme_used' | 'sound_pack_verified', recordId: string, details = '', deduplicate = false): Promise<string[]> {
+const DAILY_ACHIEVEMENT_XP_CAP = 120
+const DAILY_ACHIEVEMENT_COIN_CAP = 80
+
+export async function claimAchievementReward(achievementId: string): Promise<{ coins: number; xp: number; alreadyClaimed: boolean }> {
+  const definition = achievementCatalog.find(item => item.id === achievementId)
+  if (!definition) throw new Error('This achievement is not part of the current catalog.')
+  const result = await db.transaction('rw', [db.achievements, db.transactions, db.duckState, db.auditLogs], async () => {
+    const record = await db.achievements.get(achievementId)
+    if (!record?.unlockedAt) throw new Error('Unlock this achievement before claiming its reward.')
+    if (record.claimed) return { coins: 0, xp: 0, alreadyClaimed: true }
+    const now = Date.now()
+    const midnight = new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now) + 'T00:00:00+08:00').getTime()
+    const transactions = await db.transactions.where('createdAt').aboveOrEqual(midnight).toArray()
+    const usedXp = transactions.filter(item => item.type === 'xp' && item.amount > 0).reduce((sum, item) => sum + item.amount, 0)
+    const usedCoins = transactions.filter(item => item.type === 'coins' && item.amount > 0).reduce((sum, item) => sum + item.amount, 0)
+    const xp = Math.min(definition.rewardXp, Math.max(0, DAILY_ACHIEVEMENT_XP_CAP - usedXp))
+    const coins = Math.min(definition.rewardCoins, Math.max(0, DAILY_ACHIEVEMENT_COIN_CAP - usedCoins))
+    const duck = await db.duckState.get('main')
+    if (!duck) throw new Error('Local companion data is unavailable.')
+    await db.achievements.update(achievementId, { claimed: true })
+    if (xp > 0) await db.transactions.put({ id: `achievement:${achievementId}:xp`, type: 'xp', amount: xp, reason: 'Achievement reward', sourceId: achievementId, createdAt: now })
+    if (coins > 0) await db.transactions.put({ id: `achievement:${achievementId}:coins`, type: 'coins', amount: coins, reason: 'Achievement reward', sourceId: achievementId, createdAt: now })
+    await db.duckState.update('main', { xp: duck.xp + xp, coins: duck.coins + coins, level: Math.floor((duck.xp + xp) / 100) + 1 })
+    await db.auditLogs.add({ id: crypto.randomUUID(), recordId: achievementId, action: 'achievement_unlocked', timestamp: now, details: `Claimed ${xp} XP and ${coins} coins.` })
+    return { coins, xp, alreadyClaimed: false }
+  })
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('quacktrack:data-changed'))
+  return result
+}
+
+export async function recordGameAction(action: 'pet' | 'outfit_equipped' | 'outfit_previewed' | 'calendar_exported' | 'offline_action' | 'brownout' | 'theme_used' | 'sound_pack_verified' | 'objective_claimed' | 'game_round', recordId: string, details = '', deduplicate = false): Promise<string[]> {
   const entry = { id: deduplicate ? `${action}:${recordId}` : crypto.randomUUID(), recordId, action, timestamp: Date.now(), details }
   if (deduplicate) await db.auditLogs.put(entry)
   else await db.auditLogs.add(entry)

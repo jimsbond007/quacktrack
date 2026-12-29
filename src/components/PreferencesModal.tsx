@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { BellRing, Download, Moon, Sun, Upload, Volume2, X } from 'lucide-react'
 import type { Settings } from '../db'
 import SoundPackManagerPanel from '../sound/SoundPackManagerPanel'
+import { setBackgroundMusic } from '../audio/gameAudio'
 
 export default function PreferencesModal({ settings, onSave, onClose, onNotifications, notificationStatus, onExportBackup, onImportBackup }: {
   settings: Settings
@@ -38,7 +39,10 @@ export default function PreferencesModal({ settings, onSave, onClose, onNotifica
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="preference-group"><div className="preference-title"><span className="preference-icon"><Sun size={17}/></span><div><b>Display</b><small>Choose the feel of your study corner.</small></div></div>
       <div className="theme-choice">{(['dark','light'] as const).map(theme => <button key={theme} className={settings.theme === theme ? 'selected' : ''} onClick={() => set({ theme })}>{theme === 'dark' ? <Moon size={16}/> : <Sun size={16}/>} Cozy {theme === 'dark' ? 'Dark' : 'Light'}</button>)}</div>
+      <label className="preference-scale"><span>Text size</span><select value={settings.typographyScale ?? 'cozy'} onChange={event => set({ typographyScale: event.target.value as NonNullable<Settings['typographyScale']> })}><option value="compact">Compact</option><option value="cozy">Cozy</option><option value="large">Large</option></select></label>
       <label className="preference-toggle"><span><b>Reduced motion / brownout mode</b><small>Pause ambient animation and particles.</small></span><button className={`toggle ${settings.reducedMotion ? 'on' : ''}`} aria-pressed={settings.reducedMotion} onClick={() => set({ reducedMotion: !settings.reducedMotion, batterySaver: !settings.reducedMotion })}><i/></button></label>
+      <label className="preference-toggle"><span><b>High contrast</b><small>Strengthen borders and focus outlines.</small></span><button className={`toggle ${settings.highContrast ? 'on' : ''}`} aria-pressed={!!settings.highContrast} onClick={() => set({ highContrast: !settings.highContrast })}><i/></button></label>
+      <label className="preference-toggle"><span><b>Arcade background music</b><small>Soft synthesized notes; no download or streaming.</small></span><button className={`toggle ${settings.backgroundMusic ? 'on' : ''}`} aria-pressed={!!settings.backgroundMusic} onClick={() => { const enabled = !settings.backgroundMusic; setBackgroundMusic(enabled, !!settings.muted); set({ backgroundMusic: enabled }) }}><i/></button></label>
     </div>
     <div className="preference-group"><div className="preference-title"><span className="preference-icon"><BellRing size={17}/></span><div><b>Notifications</b><small>Reminders are also kept in your in-app bell.</small></div></div>
       <button className="secondary notification-permission" onClick={() => void onNotifications()}>{notificationStatus}<span>Enable browser alerts</span></button>
